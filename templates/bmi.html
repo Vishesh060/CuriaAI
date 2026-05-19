@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <title>Smart Health Index — Smart Health</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --teal:#0fcfb0; --teal-dim:rgba(15,207,176,0.12);
+            --blue:#3b82f6; --bg:#080f1a;
+            --card:rgba(255,255,255,0.04); --border:rgba(255,255,255,0.08);
+            --text:#e8f0fe; --muted:rgba(232,240,254,0.45);
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:var(--bg);font-family:'Sora',sans-serif;color:var(--text);min-height:100vh;}
+
+        .sidebar{position:fixed;top:0;left:0;width:210px;height:100vh;background:rgba(8,15,26,0.95);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:32px 0;gap:4px;backdrop-filter:blur(16px);z-index:100;overflow-y:auto;}
+        .sidebar-logo{font-family:'DM Serif Display',serif;font-size:17px;color:var(--teal);padding:0 24px 28px;border-bottom:1px solid var(--border);margin-bottom:12px;}
+        .nav-section{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:rgba(232,240,254,0.2);padding:12px 24px 6px;}
+        .sidebar a{display:flex;align-items:center;gap:10px;padding:11px 24px;color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:400;border-left:2px solid transparent;transition:all 0.25s ease;}
+        .sidebar a:hover{color:var(--text);background:rgba(15,207,176,0.06);border-left-color:var(--teal);}
+        .sidebar a.active{color:var(--teal);background:var(--teal-dim);border-left-color:var(--teal);font-weight:600;}
+        .sidebar a.logout{color:rgba(248,113,113,0.7);}
+        .sidebar a.logout:hover{color:#f87171;background:rgba(248,113,113,0.07);border-left-color:#f87171;}
+
+        .bmi-wrap{margin-left:210px;min-height:100vh;padding:60px 56px 80px;background:radial-gradient(ellipse at 75% 10%,rgba(15,207,176,0.07) 0%,transparent 50%),radial-gradient(ellipse at 10% 85%,rgba(59,130,246,0.05) 0%,transparent 50%);}
+
+        .bmi-hero{margin-bottom:48px;animation:fadeUp 0.6s ease both;}
+        .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--teal);background:var(--teal-dim);border:1px solid rgba(15,207,176,0.2);border-radius:20px;padding:5px 14px;margin-bottom:18px;}
+        .bmi-hero h1{font-family:'DM Serif Display',serif;font-size:clamp(28px,3.5vw,44px);font-weight:400;line-height:1.2;margin-bottom:12px;background:linear-gradient(135deg,#e8f0fe 0%,#0fcfb0 60%,#3b82f6 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+        .bmi-hero p{font-size:15px;color:var(--muted);font-weight:300;line-height:1.7;max-width:500px;}
+
+        .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:900px;}
+
+        .calc-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:36px 32px;animation:fadeUp 0.6s 0.15s ease both;position:relative;overflow:hidden;}
+        .calc-card::before{content:'';position:absolute;top:0;left:15%;right:15%;height:1px;background:linear-gradient(90deg,transparent,rgba(15,207,176,0.4),transparent);}
+        .calc-card h2{font-size:16px;font-weight:600;margin-bottom:28px;color:var(--text);display:flex;align-items:center;gap:10px;}
+
+        .field{margin-bottom:20px;}
+        .field label{display:block;font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+        .input-wrap{position:relative;display:flex;align-items:center;}
+        .input-wrap input{width:100%;padding:14px 50px 14px 16px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:16px;font-family:'Sora',sans-serif;outline:none;transition:all 0.3s ease;}
+        .input-wrap input::-webkit-outer-spin-button,.input-wrap input::-webkit-inner-spin-button{-webkit-appearance:none;}
+        .input-wrap input::placeholder{color:rgba(232,240,254,0.2);}
+        .input-wrap input:focus{border-color:rgba(15,207,176,0.5);background:rgba(15,207,176,0.05);box-shadow:0 0 0 3px rgba(15,207,176,0.1);transform:translateY(-1px);}
+        .input-unit{position:absolute;right:14px;font-size:12px;font-weight:600;color:var(--teal);letter-spacing:0.05em;pointer-events:none;}
+
+        .calc-btn{width:100%;padding:15px;background:linear-gradient(135deg,#0fcfb0,#3b82f6);border:none;border-radius:12px;color:#080f1a;font-size:15px;font-weight:700;font-family:'Sora',sans-serif;cursor:pointer;letter-spacing:0.03em;margin-top:8px;position:relative;overflow:hidden;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 4px 20px rgba(15,207,176,0.25);}
+        .calc-btn::after{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);transform:skewX(-20deg);animation:shimmer 2.5s infinite;}
+        @keyframes shimmer{0%{left:-100%}60%,100%{left:150%}}
+        .calc-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(15,207,176,0.35);}
+        .calc-btn:active{transform:scale(0.98);}
+
+        .result-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:36px 32px;animation:fadeUp 0.6s 0.25s ease both;display:flex;flex-direction:column;justify-content:space-between;min-height:360px;}
+        .result-card h2{font-size:16px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:10px;margin-bottom:28px;}
+
+        .bmi-display{text-align:center;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+        .bmi-num{font-family:'DM Serif Display',serif;font-size:72px;line-height:1;color:var(--teal);transition:all 0.5s;opacity:0;}
+        .bmi-num.show{opacity:1;animation:numPop 0.5s cubic-bezier(0.22,1,0.36,1);}
+        @keyframes numPop{from{transform:scale(0.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+        .bmi-status{font-size:16px;font-weight:600;padding:6px 20px;border-radius:20px;opacity:0;transition:all 0.4s 0.2s;}
+        .bmi-status.show{opacity:1;}
+        .bmi-status.underweight{background:rgba(59,130,246,0.15);color:#93c5fd;}
+        .bmi-status.normal     {background:rgba(15,207,176,0.15); color:var(--teal);}
+        .bmi-status.overweight {background:rgba(251,191,36,0.15); color:#fbbf24;}
+        .bmi-status.obese      {background:rgba(239,68,68,0.15);  color:#f87171;}
+
+        .bmi-hint{font-size:13px;color:var(--muted);font-weight:300;text-align:center;opacity:0;transition:opacity 0.4s 0.35s;max-width:220px;line-height:1.6;}
+        .bmi-hint.show{opacity:1;}
+        .bmi-placeholder{text-align:center;color:var(--muted);font-size:13px;font-weight:300;line-height:1.8;}
+        .bmi-placeholder .big-icon{font-size:48px;display:block;margin-bottom:12px;opacity:0.4;}
+
+        .gauge-wrap{margin-top:24px;opacity:0;transition:opacity 0.4s 0.4s;}
+        .gauge-wrap.show{opacity:1;}
+        .gauge-bar{height:6px;border-radius:6px;background:linear-gradient(90deg,#93c5fd 0%,#0fcfb0 30%,#fbbf24 65%,#f87171 100%);position:relative;margin-bottom:6px;}
+        .gauge-pointer{position:absolute;top:-5px;width:16px;height:16px;background:white;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 2px var(--teal);transform:translateX(-50%);transition:left 0.6s cubic-bezier(0.34,1.56,0.64,1);}
+        .gauge-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-weight:300;margin-top:8px;}
+
+        .index-info{margin-top:20px;padding:14px 16px;background:rgba(15,207,176,0.05);border:1px solid rgba(15,207,176,0.12);border-radius:10px;font-size:12px;color:var(--muted);font-weight:300;line-height:1.6;}
+        .index-info strong{color:var(--teal);font-weight:600;}
+
+        .range-table{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-top:28px;animation:fadeUp 0.6s 0.35s ease both;max-width:900px;}
+        .range-table-header{padding:16px 24px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);}
+        .range-row{display:grid;grid-template-columns:1fr 1fr 2fr;padding:14px 24px;border-bottom:1px solid var(--border);align-items:center;transition:background 0.2s;font-size:13.5px;}
+        .range-row:last-child{border-bottom:none;}
+        .range-row:hover{background:rgba(255,255,255,0.03);}
+        .range-row.highlight-row{background:rgba(15,207,176,0.05);}
+        .range-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px;}
+        .range-label{font-weight:400;color:var(--text);}
+        .range-value{color:var(--muted);font-size:13px;}
+        .range-desc{color:var(--muted);font-weight:300;font-size:13px;}
+
+        @keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+
+        /* ── MOBILE ── */
+        @media(max-width:768px){
+            /* 🔑 FIX: display:none hataya, mobile_fix.css transform se handle karega */
+            .bmi-wrap{margin-left:0!important;padding:72px 16px 60px!important;}
+            .calc-grid{grid-template-columns:1fr!important;}
+            .result-card{min-height:auto!important;}
+            .bmi-num{font-size:56px!important;}
+            .range-row{grid-template-columns:auto 1fr!important;}
+            .range-desc{display:none!important;}
+            .bmi-hero h1{font-size:24px!important;}
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ✅ SIRF EK BAAR — Hamburger HTML -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+    </button>
+
+<div class="sidebar">
+    <div class="sidebar-logo">
+    <span class="sidebar-logo-name">⚕ Curia</span>
+    <span class="sidebar-logo-sub">Smart Health Assist</span>
+</div>
+    <div class="nav-section">Main</div>
+    <a href="/dashboard">🏠 Dashboard</a>
+    <a href="/chat">💬 AI Chat</a>
+    <div class="nav-section">Community</div>
+    <a href="/community">🌐 Community</a>
+    <div class="nav-section">Tools</div>
+    <a href="/bmi" class="active">📊 Smart Health Index</a>
+    <a href="/menstrual">🌸 Menstrual Tracker</a>
+    <a href="/fitness">💪 Fitness Planner</a>
+    <a href="/drug">💊 Drug Info Assistant</a>
+    <a href="/disease">🦠 Disease Library</a>
+    <a href="/health-risk">❤️ Health Risk Predictor</a>
+    <a href="/nearby">🗺️ Nearby Services</a>
+    <div class="nav-section">Account</div>
+    <a href="/profile">👤 Profile</a>
+    <a href="/about">ℹ️ About</a>
+    <a href="/logout" class="logout">🚪 Logout</a>
+</div>
+
+<div class="bmi-wrap">
+
+    <div class="bmi-hero">
+        <div class="eyebrow">📊 Health Metric</div>
+        <h1>Smart Health Index</h1>
+        <p>Calculate your Body Mass Index (BMI) instantly. Understand where you stand and get personalized health guidance based on WHO standards.</p>
+    </div>
+
+    <div class="calc-grid">
+        <div class="calc-card">
+            <h2>⚖️ Enter Your Measurements</h2>
+            <div class="field">
+                <label>Body Weight</label>
+                <div class="input-wrap">
+                    <input type="number" id="weight" placeholder="e.g. 70" min="1" max="500">
+                    <span class="input-unit">kg</span>
+                </div>
+            </div>
+            <div class="field">
+                <label>Height</label>
+                <div class="input-wrap">
+                    <input type="number" id="height" placeholder="e.g. 170" min="1" max="300">
+                    <span class="input-unit">cm</span>
+                </div>
+            </div>
+            <button class="calc-btn" onclick="calculateBMI()">Calculate Smart Health Index →</button>
+            <div class="index-info">
+                <strong>What is Smart Health Index?</strong><br>
+                BMI (Body Mass Index) is a simple measure using your height and weight to estimate if your weight is in a healthy range. It is a screening tool, not a diagnostic measure.
+            </div>
+        </div>
+
+        <div class="result-card">
+            <h2>📈 Your Result</h2>
+            <div id="placeholder" class="bmi-placeholder">
+                <span class="big-icon">🩺</span>
+                Enter your weight and height<br>to see your Smart Health Index result.
+            </div>
+            <div id="result-content" style="display:none;flex-direction:column;align-items:center;flex:1;justify-content:center;">
+                <div class="bmi-display">
+                    <div class="bmi-num" id="bmiNum">--</div>
+                    <div class="bmi-status" id="bmiStatus"></div>
+                    <div class="bmi-hint"  id="bmiHint"></div>
+                </div>
+                <div class="gauge-wrap" id="gaugeWrap">
+                    <div class="gauge-bar">
+                        <div class="gauge-pointer" id="gaugePointer" style="left:0%"></div>
+                    </div>
+                    <div class="gauge-labels">
+                        <span>Underweight</span><span>Normal</span><span>Overweight</span><span>Obese</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="range-table">
+        <div class="range-table-header">Smart Health Index — BMI Reference Ranges (WHO Standard)</div>
+        <div class="range-row" id="row-underweight">
+            <div class="range-label"><span class="range-dot" style="background:#93c5fd"></span>Underweight</div>
+            <div class="range-value">&lt; 18.5</div>
+            <div class="range-desc">May indicate nutritional deficiency. Consider consulting a dietitian.</div>
+        </div>
+        <div class="range-row" id="row-normal">
+            <div class="range-label"><span class="range-dot" style="background:#0fcfb0"></span>Normal weight</div>
+            <div class="range-value">18.5 – 24.9</div>
+            <div class="range-desc">Healthy range. Maintain with balanced diet and regular activity.</div>
+        </div>
+        <div class="range-row" id="row-overweight">
+            <div class="range-label"><span class="range-dot" style="background:#fbbf24"></span>Overweight</div>
+            <div class="range-value">25 – 29.9</div>
+            <div class="range-desc">Slightly above ideal. Lifestyle adjustments may be beneficial.</div>
+        </div>
+        <div class="range-row" id="row-obese">
+            <div class="range-label"><span class="range-dot" style="background:#f87171"></span>Obese</div>
+            <div class="range-value">≥ 30</div>
+            <div class="range-desc">Higher health risk. Medical guidance is recommended.</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+async function calculateBMI() {
+    const weight = document.getElementById("weight").value;
+    const height = document.getElementById("height").value;
+    if (!weight || !height || weight <= 0 || height <= 0) return;
+
+    const response = await fetch("/bmi", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({weight,height})
+    });
+    const data = await response.json();
+    const bmi    = parseFloat(data.bmi);
+    const status = data.status.toLowerCase();
+
+    document.getElementById("placeholder").style.display = "none";
+    const rc = document.getElementById("result-content");
+    rc.style.display = "flex";
+
+    const numEl = document.getElementById("bmiNum");
+    numEl.textContent = bmi.toFixed(1);
+    numEl.className = "bmi-num";
+    void numEl.offsetWidth;
+    numEl.classList.add("show");
+
+    let cls="normal", label="Normal Weight", hint="Great! You're within a healthy BMI range. Keep it up with balanced nutrition and regular exercise.";
+    if (bmi < 18.5)              { cls="underweight"; label="Underweight"; hint="You may benefit from a calorie-rich, nutritious diet. Consider speaking with a healthcare provider."; }
+    else if (bmi >= 25 && bmi < 30) { cls="overweight"; label="Overweight"; hint="Small lifestyle changes in diet and activity can make a big difference over time."; }
+    else if (bmi >= 30)          { cls="obese"; label="Obese"; hint="We recommend consulting a doctor or dietitian for a personalised health plan."; }
+
+    const statusEl = document.getElementById("bmiStatus");
+    statusEl.textContent = label; statusEl.className = `bmi-status ${cls}`;
+    void statusEl.offsetWidth; statusEl.classList.add("show");
+    const hintEl = document.getElementById("bmiHint");
+    hintEl.textContent = hint; hintEl.className = "bmi-hint";
+    void hintEl.offsetWidth; hintEl.classList.add("show");
+
+    const pct = Math.min(Math.max((bmi - 10) / 30 * 100, 2), 98);
+    const gauge = document.getElementById("gaugeWrap");
+    gauge.className = "gauge-wrap"; void gauge.offsetWidth; gauge.classList.add("show");
+    setTimeout(() => { document.getElementById("gaugePointer").style.left = pct + "%"; }, 100);
+
+    document.querySelectorAll(".range-row").forEach(r => r.classList.remove("highlight-row"));
+    const rowMap = {underweight:"row-underweight",normal:"row-normal",overweight:"row-overweight",obese:"row-obese"};
+    const rowKey = Object.keys(rowMap).find(k => status.includes(k));
+    if (rowKey) document.getElementById(rowMap[rowKey]).classList.add("highlight-row");
+}
+document.addEventListener("keydown", e => { if (e.key==="Enter") calculateBMI(); });
+</script>
+
+<!-- ✅ SIRF EK BAAR — Hamburger JS -->
+<script>
+(function(){
+    function getSidebar(){ return document.querySelector('.sidebar'); }
+    function getOverlay(){ return document.getElementById('sidebarOverlay'); }
+    function getBtn()    { return document.getElementById('hamburgerBtn'); }
+
+    window.toggleSidebar = function(){
+        var s=getSidebar(), o=getOverlay(), b=getBtn();
+        if(!s) return;
+        if(s.classList.contains('mobile-open')){
+            window.closeSidebar();
+        } else {
+            s.style.display = 'flex';
+            s.style.flexDirection = 'column';
+            setTimeout(function(){
+                s.classList.add('mobile-open');
+            }, 10);
+            if(o){ o.style.display='block'; setTimeout(function(){ o.classList.add('show'); }, 20); }
+            if(b) b.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+    };
+
+    window.closeSidebar = function(){
+        var s=getSidebar(), o=getOverlay(), b=getBtn();
+        if(s){
+            s.classList.remove('mobile-open');
+            setTimeout(function(){
+                if(!s.classList.contains('mobile-open')){
+                    s.style.display = '';
+                    s.style.flexDirection = '';
+                }
+            }, 350);
+        }
+        if(o){ o.classList.remove('show'); setTimeout(function(){ o.style.display='none'; }, 300); }
+        if(b) b.classList.remove('open');
+        document.body.style.overflow = '';
+    };
+
+    document.addEventListener('DOMContentLoaded', function(){
+        var o = getOverlay();
+        if(o) o.style.display = 'none';
+        var sb = getSidebar();
+        if(sb){
+            sb.addEventListener('click', function(e){
+                if(e.target.tagName === 'A') window.closeSidebar();
+            });
+        }
+    });
+
+    document.addEventListener('keydown', function(e){
+        if(e.key === 'Escape') window.closeSidebar();
+    });
+})();
+</script>
+
+</body>
+</html>

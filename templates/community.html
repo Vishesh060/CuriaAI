@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <title>Community — Smart Health</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --teal:#0fcfb0; --teal-dim:rgba(15,207,176,0.12);
+            --pink:#f472b6; --pink-dim:rgba(244,114,182,0.12);
+            --purple:#a855f7; --purple-dim:rgba(168,85,247,0.12);
+            --blue:#3b82f6; --blue-dim:rgba(59,130,246,0.12);
+            --amber:#fbbf24; --red:#f87171; --green:#4ade80;
+            --bg:#080f1a; --card:rgba(255,255,255,0.04);
+            --card-hover:rgba(255,255,255,0.07);
+            --border:rgba(255,255,255,0.08);
+            --border-hover:rgba(255,255,255,0.14);
+            --text:#e8f0fe; --muted:rgba(232,240,254,0.45);
+            --muted2:rgba(232,240,254,0.25);
+        }
+
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:var(--bg);font-family:'Sora',sans-serif;color:var(--text);display:flex;min-height:100vh;}
+
+        /* SIDEBAR */
+        .sidebar{width:210px;height:100vh;background:rgba(8,15,26,0.98);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;overflow-y:auto;}
+        .sidebar-logo{font-family:'DM Serif Display',serif;font-size:17px;color:var(--teal);padding:28px 24px 24px;border-bottom:1px solid var(--border);}
+        .sidebar-logo span{display:block;font-family:'Sora',sans-serif;font-size:10px;font-weight:300;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:3px;}
+        .sidebar-nav{flex:1;display:flex;flex-direction:column;padding:16px 0;gap:2px;}
+        .nav-section{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:rgba(232,240,254,0.2);padding:12px 24px 6px;}
+        .sidebar a{display:flex;align-items:center;gap:10px;padding:11px 24px;color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:400;border-left:2px solid transparent;transition:all 0.25s ease;}
+        .sidebar a:hover{color:var(--text);background:rgba(15,207,176,0.06);border-left-color:var(--teal);}
+        .sidebar a.active{color:var(--teal);background:var(--teal-dim);border-left-color:var(--teal);font-weight:600;}
+
+        /* MAIN */
+        .main{margin-left:210px;flex:1;min-height:100vh;background:radial-gradient(ellipse at 90% 0%,rgba(15,207,176,0.06) 0%,transparent 45%),radial-gradient(ellipse at 0% 90%,rgba(59,130,246,0.05) 0%,transparent 50%);}
+        .topbar{padding:18px 40px;border-bottom:1px solid var(--border);background:rgba(8,15,26,0.7);backdrop-filter:blur(16px);position:sticky;top:0;z-index:50;}
+        .topbar h2{font-size:15px;font-weight:600;color:var(--text);}
+        .topbar p{font-size:12px;color:var(--muted);font-weight:300;margin-top:2px;}
+
+        .wrap{padding:32px 40px 80px;display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start;}
+        .feed-col{display:flex;flex-direction:column;gap:20px;}
+
+        /* COMPOSE */
+        .compose-card{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;position:relative;animation:fadeUp 0.5s ease both;}
+        .compose-card::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(15,207,176,0.4),transparent);}
+        .compose-header{padding:16px 20px 0;display:flex;align-items:center;gap:12px;}
+        .avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0;position:relative;overflow:hidden;}
+        .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+        .avatar-you{background:linear-gradient(135deg,#0fcfb0,#3b82f6);color:#080f1a;}
+        .compose-placeholder{flex:1;font-size:13.5px;color:var(--muted2);cursor:text;}
+        .compose-body{padding:12px 20px;}
+        .compose-textarea{width:100%;min-height:80px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:14px;font-family:'Sora',sans-serif;padding:12px 14px;resize:none;outline:none;transition:border-color 0.25s,box-shadow 0.25s;line-height:1.6;}
+        .compose-textarea:focus{border-color:rgba(15,207,176,0.4);box-shadow:0 0 0 3px rgba(15,207,176,0.08);}
+        .compose-textarea::placeholder{color:rgba(232,240,254,0.2);}
+        .compose-footer{padding:10px 20px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+        .compose-tools{display:flex;gap:6px;flex-wrap:wrap;}
+        .tool-btn{padding:7px 10px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:14px;cursor:pointer;transition:all 0.2s;font-family:'Sora',sans-serif;}
+        .tool-btn:hover{background:var(--teal-dim);border-color:rgba(15,207,176,0.3);color:var(--teal);}
+        .topic-select{padding:7px 12px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:12px;font-family:'Sora',sans-serif;outline:none;cursor:pointer;transition:border-color 0.2s;appearance:none;}
+        .topic-select:focus{border-color:rgba(15,207,176,0.35);color:var(--text);}
+        .topic-select option{background:#0d1b2e;}
+        .post-btn{padding:9px 22px;background:linear-gradient(135deg,#0fcfb0,#3b82f6);border:none;border-radius:10px;color:#080f1a;font-size:13px;font-weight:700;font-family:'Sora',sans-serif;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 4px 16px rgba(15,207,176,0.2);position:relative;overflow:hidden;}
+        .post-btn::after{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);transform:skewX(-20deg);animation:shimmer 2.5s infinite;}
+        @keyframes shimmer{0%{left:-100%}60%,100%{left:150%}}
+        .post-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(15,207,176,0.3);}
+
+        /* FILTER BAR */
+        .filter-bar{display:flex;gap:8px;flex-wrap:wrap;animation:fadeUp 0.5s 0.05s ease both;}
+        .filter-chip{padding:7px 16px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Sora',sans-serif;transition:all 0.2s;white-space:nowrap;}
+        .filter-chip:hover{border-color:rgba(15,207,176,0.3);color:var(--teal);}
+        .filter-chip.active{background:var(--teal-dim);border-color:rgba(15,207,176,0.4);color:var(--teal);}
+
+        /* POST CARD */
+        .post-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;transition:border-color 0.25s,background 0.25s;animation:fadeUp 0.5s ease both;}
+        .post-card:hover{border-color:var(--border-hover);background:var(--card-hover);}
+        .post-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;}
+        .post-meta{flex:1;}
+        .post-meta .name{font-size:13.5px;font-weight:600;color:var(--text);}
+        .post-meta .handle{font-size:11px;color:var(--muted);font-weight:300;margin-top:1px;}
+        .post-time{font-size:11px;color:var(--muted2);font-weight:300;white-space:nowrap;}
+
+        /* TOPIC BADGE */
+        .topic-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px;}
+        .topic-badge.general{background:rgba(59,130,246,0.1);color:var(--blue);border:1px solid rgba(59,130,246,0.2);}
+        .topic-badge.menstrual{background:var(--pink-dim);color:var(--pink);border:1px solid rgba(244,114,182,0.2);}
+        .topic-badge.fitness{background:rgba(74,222,128,0.1);color:var(--green);border:1px solid rgba(74,222,128,0.2);}
+        .topic-badge.nutrition{background:rgba(251,191,36,0.1);color:var(--amber);border:1px solid rgba(251,191,36,0.2);}
+        .topic-badge.mental{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(168,85,247,0.2);}
+        .topic-badge.question{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(15,207,176,0.2);}
+
+        .post-body{font-size:14px;color:var(--text);line-height:1.7;font-weight:300;margin-bottom:16px;word-break:break-word;}
+
+        /* REACTION BAR */
+        .reaction-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+        .reaction-btn{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;transition:all 0.2s ease;user-select:none;}
+        .reaction-btn .emoji{font-size:14px;}
+        .reaction-btn:hover{border-color:rgba(15,207,176,0.3);color:var(--teal);background:var(--teal-dim);}
+        .reaction-btn.hearted{background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.3);color:#f87171;}
+        .reaction-btn.liked{background:var(--pink-dim);border-color:rgba(244,114,182,0.35);color:var(--pink);}
+        .reaction-btn.insightful{background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.25);color:var(--amber);}
+        .comment-btn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;transition:all 0.2s;}
+        .comment-btn:hover{border-color:rgba(59,130,246,0.3);color:var(--blue);background:var(--blue-dim);}
+        .share-btn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;transition:all 0.2s;margin-left:auto;}
+        .share-btn:hover{border-color:rgba(168,85,247,0.3);color:var(--purple);background:var(--purple-dim);}
+
+        /* COMMENTS */
+        .comments-section{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:none;}
+        .comments-section.open{display:block;}
+        .comment-item{display:flex;gap:10px;margin-bottom:14px;}
+        .comment-item:last-of-type{margin-bottom:0;}
+        .comment-body{flex:1;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:10px 14px;}
+        .comment-name{font-size:12px;font-weight:600;margin-bottom:4px;}
+        .comment-text{font-size:13px;color:var(--muted);font-weight:300;line-height:1.55;}
+        .comment-time{font-size:10px;color:var(--muted2);margin-top:5px;}
+        .comment-like-btn{background:none;border:none;color:var(--muted2);font-size:11px;cursor:pointer;font-family:'Sora',sans-serif;margin-top:5px;transition:color 0.2s;display:flex;align-items:center;gap:4px;}
+        .comment-like-btn:hover{color:var(--pink);}
+        .comment-like-btn.liked{color:var(--pink);}
+        .add-comment{display:flex;gap:10px;margin-top:14px;align-items:center;}
+        .comment-input{flex:1;padding:10px 14px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:20px;color:var(--text);font-size:13px;font-family:'Sora',sans-serif;outline:none;transition:border-color 0.25s;}
+        .comment-input:focus{border-color:rgba(15,207,176,0.35);}
+        .comment-input::placeholder{color:rgba(232,240,254,0.2);}
+        .send-comment-btn{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0fcfb0,#3b82f6);border:none;color:#080f1a;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.2s,box-shadow 0.2s;flex-shrink:0;}
+        .send-comment-btn:hover{transform:scale(1.1);box-shadow:0 4px 14px rgba(15,207,176,0.3);}
+
+        /* RIGHT SIDEBAR */
+        .right-col{display:flex;flex-direction:column;gap:18px;}
+        .side-card{background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;animation:fadeUp 0.5s 0.1s ease both;}
+        .side-card-header{padding:14px 18px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px;}
+        .member-list{padding:10px 18px 14px;display:flex;flex-direction:column;gap:10px;}
+        .member-item{display:flex;align-items:center;gap:10px;}
+        .member-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;position:relative;}
+        .member-avatar::after{content:'';position:absolute;bottom:1px;right:1px;width:8px;height:8px;background:var(--green);border-radius:50%;border:2px solid var(--bg);}
+        .member-info .mname{font-size:12.5px;font-weight:600;}
+        .member-info .mrole{font-size:11px;color:var(--muted);font-weight:300;}
+        .trending-list{padding:10px 18px 14px;display:flex;flex-direction:column;gap:6px;}
+        .trending-item{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;cursor:pointer;transition:background 0.2s;border:1px solid transparent;}
+        .trending-item:hover{background:rgba(255,255,255,0.04);border-color:var(--border);}
+        .trend-left{display:flex;align-items:center;gap:8px;}
+        .trend-rank{font-size:11px;color:var(--muted2);font-weight:600;width:16px;}
+        .trend-name{font-size:12.5px;font-weight:600;color:var(--text);}
+        .trend-count{font-size:11px;color:var(--muted);font-weight:300;}
+        .trend-badge{font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(74,222,128,0.1);color:var(--green);font-weight:600;}
+        .rules-list{padding:10px 18px 14px;display:flex;flex-direction:column;gap:8px;}
+        .rule-item{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.5;font-weight:300;}
+        .rule-num{width:20px;height:20px;border-radius:6px;background:var(--teal-dim);border:1px solid rgba(15,207,176,0.2);color:var(--teal);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+
+        /* STATS STRIP */
+        .stats-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-radius:14px;overflow:hidden;margin-bottom:2px;}
+        .stat-block{background:var(--card);padding:14px;text-align:center;}
+        .stat-num{font-family:'DM Serif Display',serif;font-size:22px;color:var(--teal);line-height:1;}
+        .stat-lbl{font-size:10px;color:var(--muted);font-weight:300;margin-top:3px;letter-spacing:0.04em;}
+
+        /* ═══════════════════════════════════════════════════
+           THEMED CONFIRM MODAL  ← replaces browser confirm()
+        ═══════════════════════════════════════════════════ */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 9, 20, 0.75);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 9000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+        }
+        .modal-backdrop.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-box {
+            background: #0d1b2e;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 22px;
+            padding: 32px 30px 26px;
+            width: 360px;
+            max-width: 90vw;
+            position: relative;
+            overflow: hidden;
+            transform: scale(0.88) translateY(16px);
+            transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+            box-shadow:
+                0 40px 80px rgba(0,0,0,0.6),
+                0 0 0 1px rgba(255,255,255,0.04) inset;
+        }
+        .modal-backdrop.show .modal-box {
+            transform: scale(1) translateY(0);
+        }
+
+        /* Subtle teal shimmer at top of modal */
+        .modal-box::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 12%; right: 12%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(248,113,113,0.5), transparent);
+        }
+
+        /* Red glow blob — signals danger */
+        .modal-box::after {
+            content: '';
+            position: absolute;
+            top: -40px; right: -40px;
+            width: 140px; height: 140px;
+            background: radial-gradient(circle, rgba(248,113,113,0.1), transparent 70%);
+            pointer-events: none;
+        }
+
+        .modal-icon-wrap {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: rgba(248,113,113,0.1);
+            border: 1px solid rgba(248,113,113,0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 18px;
+        }
+
+        .modal-title {
+            font-family: 'DM Serif Display', serif;
+            font-size: 20px;
+            color: var(--text);
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 300;
+            line-height: 1.65;
+            margin-bottom: 26px;
+        }
+
+        .modal-desc strong {
+            color: #f87171;
+            font-weight: 600;
+        }
+
+        .modal-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Cancel — outline style */
+        .modal-btn-cancel {
+            flex: 1;
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,0.04);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 600;
+            font-family: 'Sora', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .modal-btn-cancel:hover {
+            border-color: rgba(255,255,255,0.18);
+            color: var(--text);
+            background: rgba(255,255,255,0.07);
+        }
+
+        /* Delete — filled red */
+        .modal-btn-delete {
+            flex: 1;
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #f43f5e, #ef4444);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: 'Sora', sans-serif;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 16px rgba(244,63,94,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .modal-btn-delete::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 60%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transform: skewX(-20deg);
+            animation: shimmer 2.5s infinite;
+        }
+        .modal-btn-delete:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(244,63,94,0.45);
+        }
+        .modal-btn-delete:active {
+            transform: scale(0.97);
+        }
+
+        /* MISC */
+        .empty-posts{text-align:center;padding:60px 20px;color:var(--muted);font-size:14px;font-weight:300;display:none;}
+        .empty-posts .empty-icon{font-size:40px;margin-bottom:12px;display:block;}
+        .char-counter{font-size:11px;color:var(--muted2);}
+        .char-counter.warn{color:var(--amber);}
+        .char-counter.over{color:var(--red);}
+        .loading-posts{text-align:center;padding:40px;color:var(--muted);font-size:13px;font-weight:300;}
+        .spin{display:inline-block;width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--teal);border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:10px;}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        .toast{position:fixed;bottom:30px;right:30px;background:rgba(15,207,176,0.12);border:1px solid rgba(15,207,176,0.3);color:var(--teal);font-size:13px;font-weight:600;padding:12px 20px;border-radius:12px;z-index:9999;opacity:0;transform:translateY(10px);transition:all 0.3s ease;pointer-events:none;backdrop-filter:blur(12px);}
+        .toast.show{opacity:1;transform:translateY(0);}
+        .toast.error{background:rgba(248,113,113,0.12);border-color:rgba(248,113,113,0.3);color:#f87171;}
+
+        ::-webkit-scrollbar{width:5px;}
+        ::-webkit-scrollbar-track{background:transparent;}
+        ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:4px;}
+
+        @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes popIn{from{opacity:0;transform:scale(0.85) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+    </style>
+</head>
+<body>
+
+<!-- OVERLAY + HAMBURGER -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<button class="hamburger-btn" id="hamburgerBtn" aria-label="Open menu">
+    <span></span><span></span><span></span>
+</button>
+
+<!-- ══════════════════════════════════════════
+     THEMED DELETE CONFIRMATION MODAL
+     Replaces browser confirm() popup entirely
+══════════════════════════════════════════ -->
+<div class="modal-backdrop" id="deleteModal">
+    <div class="modal-box">
+        <div class="modal-icon-wrap">🗑️</div>
+        <div class="modal-title">Delete this post?</div>
+        <div class="modal-desc">
+            This action <strong>cannot be undone</strong>.<br>
+            Your post and all its comments will be permanently removed.
+        </div>
+        <div class="modal-btns">
+            <button class="modal-btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+            <button class="modal-btn-delete" id="modalConfirmBtn">Delete Post</button>
+        </div>
+    </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+        <span class="sidebar-logo-name">⚕ Smart Health</span>
+        <span>Smart Health Assist</span>
+    </div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="/dashboard">🏠 Dashboard</a>
+        <a href="/chat">💬 AI Chat</a>
+        <div class="nav-section">Community</div>
+        <a href="/community" class="active">🌐 Community</a>
+        <div class="nav-section">Tools</div>
+        <a href="/bmi">📊 Smart Health Index</a>
+        <a href="/menstrual">🌸 Menstrual Tracker</a>
+        <a href="/fitness">💪 Fitness Planner</a>
+        <a href="/drug">💊 Drug Info Assistant</a>
+        <a href="/disease">🦠 Disease Library</a>
+        <a href="/health-risk">❤️ Health Risk Predictor</a>
+        <a href="/nearby">🗺️ Nearby Services</a>
+        <div class="nav-section">Account</div>
+        <a href="/profile">👤 Profile</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/logout">🚪 Logout</a>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="topbar">
+        <h2>Community</h2>
+        <p>Share, support, and connect with fellow members</p>
+    </div>
+
+    <div class="wrap">
+        <div class="feed-col">
+
+            <div class="stats-strip" id="statsStrip" style="animation:fadeUp 0.5s ease both;">
+                <div class="stat-block"><div class="stat-num" id="statPosts">—</div><div class="stat-lbl">Total Posts</div></div>
+                <div class="stat-block"><div class="stat-num" id="statMembers">—</div><div class="stat-lbl">Members</div></div>
+                <div class="stat-block"><div class="stat-num" id="statComments">—</div><div class="stat-lbl">Comments</div></div>
+            </div>
+
+            <!-- Compose -->
+            <div class="compose-card">
+                <div class="compose-header">
+                    <div class="avatar avatar-you" id="composeAvatar">
+                        {% if session.get('picture') %}
+                            <img src="{{ session.get('picture') }}" alt="">
+                        {% else %}
+                            {{ session['user'][0]|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="compose-placeholder">What's on your mind, {{ session['user'] }}?</div>
+                </div>
+                <div class="compose-body">
+                    <textarea class="compose-textarea" id="postInput"
+                        placeholder="Share a health tip, ask a question, or start a discussion... (Ctrl+Enter to post)"
+                        maxlength="500" oninput="updateCharCount()"></textarea>
+                    <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+                        <span class="char-counter" id="charCounter">0 / 500</span>
+                    </div>
+                </div>
+                <div class="compose-footer">
+                    <div class="compose-tools">
+                        <button class="tool-btn" onclick="insertEmoji()" title="Insert emoji">😊</button>
+                        <button class="tool-btn" onclick="addPollPost()" title="Poll template">📊</button>
+                        <select class="topic-select" id="topicSelect">
+                            <option value="general">💬 General</option>
+                            <option value="menstrual">🌸 Menstrual Health</option>
+                            <option value="fitness">💪 Fitness</option>
+                            <option value="nutrition">🥗 Nutrition</option>
+                            <option value="mental">🧠 Mental Health</option>
+                            <option value="question">❓ Question</option>
+                        </select>
+                    </div>
+                    <button class="post-btn" onclick="submitPost()" id="postBtn">Post →</button>
+                </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="filter-bar">
+                <button class="filter-chip active" onclick="filterPosts('all',this)">🌐 All</button>
+                <button class="filter-chip" onclick="filterPosts('general',this)">💬 General</button>
+                <button class="filter-chip" onclick="filterPosts('menstrual',this)">🌸 Menstrual</button>
+                <button class="filter-chip" onclick="filterPosts('fitness',this)">💪 Fitness</button>
+                <button class="filter-chip" onclick="filterPosts('nutrition',this)">🥗 Nutrition</button>
+                <button class="filter-chip" onclick="filterPosts('mental',this)">🧠 Mental</button>
+                <button class="filter-chip" onclick="filterPosts('question',this)">❓ Questions</button>
+            </div>
+
+            <div id="postsFeed">
+                <div class="loading-posts"><div class="spin"></div><br>Loading posts...</div>
+            </div>
+            <div class="empty-posts" id="emptyState">
+                <span class="empty-icon">💬</span>No posts yet. Be the first to share!
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR -->
+        <div class="right-col">
+            <div class="side-card">
+                <div class="side-card-header">👥 Active Members</div>
+                <div class="member-list">
+                    <div class="member-item"><div class="member-avatar" style="background:linear-gradient(135deg,#f472b6,#a855f7)">P</div><div class="member-info"><div class="mname">Priya S.</div><div class="mrole">Health Enthusiast</div></div></div>
+                    <div class="member-item"><div class="member-avatar" style="background:linear-gradient(135deg,#0fcfb0,#3b82f6)">A</div><div class="member-info"><div class="mname">Aryan K.</div><div class="mrole">Fitness Coach</div></div></div>
+                    <div class="member-item"><div class="member-avatar" style="background:linear-gradient(135deg,#fbbf24,#f472b6)">N</div><div class="member-info"><div class="mname">Neha R.</div><div class="mrole">Nutritionist</div></div></div>
+                    <div class="member-item"><div class="member-avatar" style="background:linear-gradient(135deg,#4ade80,#0fcfb0)">{{ session['user'][0]|upper }}</div><div class="member-info"><div class="mname">{{ session['user'] }} (You)</div><div class="mrole">Member</div></div></div>
+                </div>
+            </div>
+            <div class="side-card">
+                <div class="side-card-header">🔥 Trending Topics</div>
+                <div class="trending-list">
+                    <div class="trending-item" onclick="filterPosts('fitness',null)"><div class="trend-left"><span class="trend-rank">#1</span><div><div class="trend-name">💪 Fitness</div><div class="trend-count" id="tc-fitness">— posts</div></div></div><span class="trend-badge">Hot</span></div>
+                    <div class="trending-item" onclick="filterPosts('menstrual',null)"><div class="trend-left"><span class="trend-rank">#2</span><div><div class="trend-name">🌸 Menstrual Health</div><div class="trend-count" id="tc-menstrual">— posts</div></div></div></div>
+                    <div class="trending-item" onclick="filterPosts('nutrition',null)"><div class="trend-left"><span class="trend-rank">#3</span><div><div class="trend-name">🥗 Nutrition</div><div class="trend-count" id="tc-nutrition">— posts</div></div></div></div>
+                    <div class="trending-item" onclick="filterPosts('mental',null)"><div class="trend-left"><span class="trend-rank">#4</span><div><div class="trend-name">🧠 Mental Health</div><div class="trend-count" id="tc-mental">— posts</div></div></div></div>
+                    <div class="trending-item" onclick="filterPosts('question',null)"><div class="trend-left"><span class="trend-rank">#5</span><div><div class="trend-name">❓ Questions</div><div class="trend-count" id="tc-question">— posts</div></div></div></div>
+                </div>
+            </div>
+            <div class="side-card">
+                <div class="side-card-header">📋 Community Rules</div>
+                <div class="rules-list">
+                    <div class="rule-item"><div class="rule-num">1</div><span>Be kind and supportive to all members.</span></div>
+                    <div class="rule-item"><div class="rule-num">2</div><span>No medical diagnoses — always recommend a doctor.</span></div>
+                    <div class="rule-item"><div class="rule-num">3</div><span>Respect privacy — don't share personal details.</span></div>
+                    <div class="rule-item"><div class="rule-num">4</div><span>No spam, promotions, or off-topic content.</span></div>
+                    <div class="rule-item"><div class="rule-num">5</div><span>Be inclusive — all health journeys are valid.</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── HAMBURGER ── */
+(function(){
+    var btn=document.getElementById('hamburgerBtn');
+    var overlay=document.getElementById('sidebarOverlay');
+    var sb=document.getElementById('sidebar');
+    function open(){ sb.classList.add('mobile-open'); overlay.style.display='block'; setTimeout(function(){overlay.classList.add('show');},20); btn.classList.add('open'); document.body.style.overflow='hidden'; }
+    function close(){ sb.classList.remove('mobile-open'); overlay.classList.remove('show'); setTimeout(function(){overlay.style.display='none';},300); btn.classList.remove('open'); document.body.style.overflow=''; }
+    btn.addEventListener('click',function(){ sb.classList.contains('mobile-open')?close():open(); });
+    overlay.addEventListener('click',close);
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+    sb.addEventListener('click',function(e){ if(e.target.tagName==='A') close(); });
+    overlay.style.display='none';
+})();
+
+/* ── APP ── */
+const ME = "{{ session['user'] }}";
+
+const TOPIC_META = {
+    general:   { label:'💬 General',         cls:'general'   },
+    menstrual: { label:'🌸 Menstrual Health', cls:'menstrual' },
+    fitness:   { label:'💪 Fitness',          cls:'fitness'   },
+    nutrition: { label:'🥗 Nutrition',        cls:'nutrition' },
+    mental:    { label:'🧠 Mental Health',    cls:'mental'    },
+    question:  { label:'❓ Question',         cls:'question'  },
+};
+
+const AVATAR_COLORS = [
+    'linear-gradient(135deg,#f472b6,#a855f7)',
+    'linear-gradient(135deg,#0fcfb0,#3b82f6)',
+    'linear-gradient(135deg,#fbbf24,#f472b6)',
+    'linear-gradient(135deg,#a855f7,#3b82f6)',
+    'linear-gradient(135deg,#4ade80,#0fcfb0)',
+    'linear-gradient(135deg,#3b82f6,#a855f7)',
+    'linear-gradient(135deg,#f97316,#fbbf24)',
+    'linear-gradient(135deg,#06b6d4,#a855f7)',
+];
+
+let allPosts = [], activeFilter = 'all';
+
+/* ════════════════════════════════════════════
+   THEMED DELETE MODAL — replaces confirm()
+════════════════════════════════════════════ */
+let _deletePostId = null;  // stores which post is being deleted
+
+function openDeleteModal(postId) {
+    _deletePostId = postId;
+    const modal = document.getElementById('deleteModal');
+    modal.classList.add('show');
+
+    // Wire confirm button
+    document.getElementById('modalConfirmBtn').onclick = () => {
+        closeDeleteModal();
+        doDeletePost(postId);   // ← actual delete
+    };
+
+    // Close on backdrop click
+    modal.onclick = (e) => {
+        if (e.target === modal) closeDeleteModal();
+    };
+
+    // Close on Escape key
+    document.addEventListener('keydown', _escCloseModal);
+}
+
+function closeDeleteModal() {
+    document.getElementById('deleteModal').classList.remove('show');
+    _deletePostId = null;
+    document.removeEventListener('keydown', _escCloseModal);
+}
+
+function _escCloseModal(e) {
+    if (e.key === 'Escape') closeDeleteModal();
+}
+
+/* ── ACTUAL DELETE (was inside deletePost before) ── */
+async function doDeletePost(postId) {
+    try {
+        const res  = await fetch('/community-delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ post_id: postId })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+            allPosts = allPosts.filter(p => p.id !== postId);
+            renderFeed();
+            showToast('🗑️ Post deleted');
+            updateStats(data.stats || {});
+        } else {
+            showToast('⚠️ ' + (data.message || 'Cannot delete'), 'error');
+        }
+    } catch(e) {
+        showToast('⚠️ Network error', 'error');
+    }
+}
+
+/* ── DATA ── */
+async function loadPosts() {
+    try {
+        const res  = await fetch('/community-posts');
+        const data = await res.json();
+        allPosts   = data.posts || [];
+        updateStats(data.stats || {});
+        renderFeed();
+    } catch(e) {
+        document.getElementById('postsFeed').innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);">⚠️ Could not load posts. Please refresh.</div>';
+    }
+}
+
+function updateStats(stats) {
+    document.getElementById('statPosts').textContent    = stats.total_posts    || 0;
+    document.getElementById('statMembers').textContent  = stats.total_members  || 0;
+    document.getElementById('statComments').textContent = stats.total_comments || 0;
+    ['fitness','menstrual','nutrition','mental','question'].forEach(t => {
+        const el = document.getElementById('tc-' + t);
+        if (el) el.textContent = (stats.topic_counts?.[t] || 0) + ' posts';
+    });
+}
+
+function renderFeed() {
+    const feed   = document.getElementById('postsFeed');
+    const empty  = document.getElementById('emptyState');
+    feed.innerHTML = '';
+    const filtered = activeFilter === 'all' ? allPosts : allPosts.filter(p => p.topic === activeFilter);
+    if (filtered.length === 0) { empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    filtered.forEach((post, i) => { feed.appendChild(buildPostEl(post, i)); });
+}
+
+function buildPostEl(post, idx) {
+    const div = document.createElement('div');
+    div.className  = 'post-card';
+    div.dataset.id = post.id;
+    div.style.animationDelay = Math.min(idx * 0.06, 0.4) + 's';
+
+    const tm  = TOPIC_META[post.topic] || TOPIC_META.general;
+    const av  = AVATAR_COLORS[post.author.charCodeAt(0) % AVATAR_COLORS.length];
+    const ini = post.author.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    const isMe = post.author === ME;
+
+    const reactionHTML = ['❤️','👍','💡'].map(emoji => {
+        const count   = post.reactions?.[emoji] || 0;
+        const reacted = post.my_reactions?.[emoji];
+        const cls     = reacted ? (emoji==='❤️'?'hearted':emoji==='👍'?'liked':'insightful') : '';
+        return `<button class="reaction-btn ${cls}" onclick="toggleReaction('${post.id}','${emoji}',this)"><span class="emoji">${emoji}</span><span class="rcount">${count}</span></button>`;
+    }).join('');
+
+    const cCount = post.comments?.length || 0;
+    const commentsHTML = (post.comments || []).map((c, ci) => {
+        const cav = AVATAR_COLORS[c.author.charCodeAt(0) % AVATAR_COLORS.length];
+        return `<div class="comment-item">
+            <div class="avatar" style="background:${cav};width:30px;height:30px;font-size:12px;flex-shrink:0">${c.author[0].toUpperCase()}</div>
+            <div class="comment-body">
+                <div class="comment-name">${escHtml(c.author)}</div>
+                <div class="comment-text">${escHtml(c.text)}</div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <div class="comment-time">${c.time}</div>
+                    <button class="comment-like-btn ${c.liked?'liked':''}" onclick="likeComment('${post.id}',${ci},this)">♥ ${c.likes||0}</button>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+
+    // ← openDeleteModal() instead of confirm()
+    const deleteBtn = isMe
+        ? `<button onclick="openDeleteModal('${post.id}')"
+               style="background:none;border:none;color:rgba(248,113,113,0.4);cursor:pointer;font-size:13px;padding:2px 8px;border-radius:6px;transition:color 0.2s;"
+               onmouseover="this.style.color='#f87171'"
+               onmouseout="this.style.color='rgba(248,113,113,0.4)'">✕</button>`
+        : '';
+
+    let avatarContent = '';
+    if (post.author_picture && post.author_picture.startsWith('data:'))
+        avatarContent = `<img src="${post.author_picture}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+    else if (post.author_picture && !post.author_picture.startsWith('http'))
+        avatarContent = post.author_picture;
+    else avatarContent = ini;
+
+    div.innerHTML = `
+        <div class="post-header">
+            <div class="avatar" style="background:${av}">${avatarContent}</div>
+            <div class="post-meta">
+                <div class="name">${escHtml(post.author)}</div>
+                <div class="handle">${tm.label} · ${post.time}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <div class="post-time">${post.time}</div>${deleteBtn}
+            </div>
+        </div>
+        <div class="topic-badge ${tm.cls}">${tm.label}</div>
+        <div class="post-body">${formatBody(post.text)}</div>
+        <div class="reaction-bar">
+            ${reactionHTML}
+            <button class="comment-btn" onclick="toggleComments('${post.id}',this)">💬 ${cCount} Comment${cCount!==1?'s':''}</button>
+            <button class="share-btn" onclick="sharePost('${post.id}')">↗ Share</button>
+        </div>
+        <div class="comments-section" id="comments-${post.id}">
+            <div id="commentList-${post.id}">${commentsHTML}</div>
+            <div class="add-comment">
+                <div class="avatar avatar-you" style="width:30px;height:30px;font-size:12px;flex-shrink:0">${ME[0].toUpperCase()}</div>
+                <input class="comment-input" id="ci-${post.id}" placeholder="Write a comment..." maxlength="300"
+                    onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();addComment('${post.id}');}">
+                <button class="send-comment-btn" onclick="addComment('${post.id}')">➤</button>
+            </div>
+        </div>`;
+    return div;
+}
+
+async function submitPost() {
+    const text  = document.getElementById('postInput').value.trim();
+    const topic = document.getElementById('topicSelect').value;
+    if (!text) { showToast('⚠️ Please write something first', 'error'); return; }
+    const btn = document.getElementById('postBtn');
+    btn.textContent = 'Posting...'; btn.disabled = true;
+    try {
+        const res  = await fetch('/community-post', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text, topic})});
+        const data = await res.json();
+        if (data.status === 'ok') {
+            document.getElementById('postInput').value = '';
+            document.getElementById('charCounter').textContent = '0 / 500';
+            document.getElementById('charCounter').className = 'char-counter';
+            allPosts.unshift(data.post); activeFilter = 'all';
+            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+            document.querySelector('.filter-chip').classList.add('active');
+            renderFeed(); updateStats(data.stats || {});
+            showToast('✅ Post published!');
+        } else { showToast('⚠️ ' + (data.message || 'Failed to post'), 'error'); }
+    } catch(e) { showToast('⚠️ Network error. Try again.', 'error'); }
+    finally { btn.textContent = 'Post →'; btn.disabled = false; }
+}
+
+async function toggleReaction(postId, emoji, btn) {
+    try {
+        const res  = await fetch('/community-react', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({post_id:postId, emoji})});
+        const data = await res.json();
+        if (data.status === 'ok') {
+            btn.querySelector('.rcount').textContent = data.count;
+            const cls = emoji==='❤️'?'hearted':emoji==='👍'?'liked':'insightful';
+            btn.classList.toggle(cls, data.reacted);
+            btn.style.transform = 'scale(1.25)'; setTimeout(() => btn.style.transform='', 200);
+            const post = allPosts.find(p => p.id === postId);
+            if (post) {
+                post.reactions[emoji] = data.count;
+                if (!post.my_reactions) post.my_reactions = {};
+                if (data.reacted) post.my_reactions[emoji] = true;
+                else delete post.my_reactions[emoji];
+            }
+        }
+    } catch(e) {}
+}
+
+async function addComment(postId) {
+    const input = document.getElementById('ci-' + postId);
+    const text  = input.value.trim();
+    if (!text) { showToast('⚠️ Comment cannot be empty', 'error'); return; }
+    try {
+        const res  = await fetch('/community-comment', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({post_id:postId, text})});
+        const data = await res.json();
+        if (data.status === 'ok') {
+            input.value = '';
+            const ci  = data.comment_index;
+            const av  = AVATAR_COLORS[ME.charCodeAt(0) % AVATAR_COLORS.length];
+            const list = document.getElementById('commentList-' + postId);
+            const cdiv = document.createElement('div');
+            cdiv.className = 'comment-item'; cdiv.style.animation = 'popIn 0.3s ease both';
+            cdiv.innerHTML = `<div class="avatar" style="background:${av};width:30px;height:30px;font-size:12px;flex-shrink:0">${ME[0].toUpperCase()}</div>
+                <div class="comment-body"><div class="comment-name">${escHtml(ME)}</div>
+                <div class="comment-text">${escHtml(text)}</div>
+                <div style="display:flex;align-items:center;gap:10px;"><div class="comment-time">just now</div>
+                <button class="comment-like-btn" onclick="likeComment('${postId}',${ci},this)">♥ 0</button></div></div>`;
+            list.appendChild(cdiv);
+            const post = allPosts.find(p => p.id === postId);
+            if (post) { post.comments = post.comments || []; post.comments.push(data.comment); }
+            const cBtn = document.querySelector(`[data-id="${postId}"] .comment-btn`);
+            const newCnt = post?.comments?.length || 1;
+            if (cBtn) cBtn.textContent = `💬 ${newCnt} Comment${newCnt!==1?'s':''}`;
+            showToast('💬 Comment posted!');
+        }
+    } catch(e) { showToast('⚠️ Failed to post comment', 'error'); }
+}
+
+function likeComment(postId, ci, btn) {
+    const post = allPosts.find(p => p.id === postId);
+    if (!post || !post.comments?.[ci]) return;
+    const c = post.comments[ci]; c.liked = !c.liked; c.likes = (c.likes||0) + (c.liked ? 1 : -1);
+    btn.textContent = `♥ ${c.likes}`; btn.classList.toggle('liked', c.liked);
+    btn.style.transform = 'scale(1.3)'; setTimeout(() => btn.style.transform='', 200);
+}
+
+function toggleComments(postId, btn) {
+    const section = document.getElementById('comments-' + postId);
+    section.classList.toggle('open');
+    const post   = allPosts.find(p => p.id === postId);
+    const cCount = post?.comments?.length || 0;
+    if (section.classList.contains('open')) { btn.textContent = '💬 Hide Comments'; document.getElementById('ci-' + postId)?.focus(); }
+    else btn.textContent = `💬 ${cCount} Comment${cCount!==1?'s':''}`;
+}
+
+function filterPosts(topic, btn) {
+    activeFilter = topic;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    else { document.querySelectorAll('.filter-chip').forEach(c => { if (c.textContent.toLowerCase().includes(topic)) c.classList.add('active'); }); }
+    renderFeed();
+}
+
+function sharePost(postId) {
+    const url = window.location.href.split('#')[0] + '#post-' + postId;
+    navigator.clipboard.writeText(url).then(() => showToast('🔗 Link copied!')).catch(() => showToast('🔗 Link: ' + url));
+}
+
+function updateCharCount() {
+    const len = document.getElementById('postInput').value.length;
+    const el  = document.getElementById('charCounter');
+    el.textContent = `${len} / 500`;
+    el.className = 'char-counter' + (len>450?' warn':'') + (len>=500?' over':'');
+}
+
+const EMOJIS = ['😊','💪','🌸','🧠','❤️','✅','🌿','💧','😴','🥗','🍎','🏃','🤗','💡','🙏','✨','🔥'];
+let emojiIdx = 0;
+function insertEmoji() {
+    const ta = document.getElementById('postInput');
+    const emoji = EMOJIS[emojiIdx++ % EMOJIS.length];
+    const pos = ta.selectionStart;
+    ta.value = ta.value.slice(0, pos) + emoji + ta.value.slice(pos);
+    ta.focus(); updateCharCount();
+}
+
+function addPollPost() {
+    document.getElementById('postInput').value = "📊 Quick poll! What's your biggest health goal right now?\n• Lose weight\n• Build muscle\n• Improve sleep\n• Manage stress";
+    document.getElementById('topicSelect').value = 'general';
+    updateCharCount(); document.getElementById('postInput').focus();
+    showToast('📊 Edit the poll options above!');
+}
+
+function showToast(msg, type='') {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast show' + (type==='error' ? ' error' : '');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+function formatBody(text) { return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadPosts();
+    document.getElementById('postInput').addEventListener('keydown', e => { if (e.key==='Enter' && e.ctrlKey) submitPost(); });
+});
+</script>
+</body>
+</html>

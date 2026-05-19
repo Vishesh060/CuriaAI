@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="/static/mobile_fix.css">
+    <title>Drug Info Assistant — Smart Health</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal: #0fcfb0; --teal-dim: rgba(15,207,176,0.12);
+            --blue: #3b82f6; --blue-dim: rgba(59,130,246,0.12);
+            --purple: #a855f7; --purple-dim: rgba(168,85,247,0.12);
+            --amber: #fbbf24; --red: #f87171; --green: #22c55e;
+            --bg: #080f1a; --card: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08); --text: #e8f0fe;
+            --muted: rgba(232,240,254,0.45);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); font-family: 'Sora', sans-serif; color: var(--text); display: flex; min-height: 100vh; }
+        .sidebar { width: 210px; height: 100vh; background: rgba(8,15,26,0.98); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 100; overflow-y: auto; }
+        .sidebar-logo { font-family: 'DM Serif Display', serif; font-size: 17px; color: var(--teal); padding: 28px 24px 24px; border-bottom: 1px solid var(--border); }
+        .sidebar-logo span { display: block; font-family: 'Sora', sans-serif; font-size: 10px; font-weight: 300; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 3px; }
+        .sidebar-nav { flex: 1; display: flex; flex-direction: column; padding: 16px 0; gap: 2px; }
+        .nav-section { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(232,240,254,0.2); padding: 12px 24px 6px; }
+        .sidebar a { display: flex; align-items: center; gap: 10px; padding: 11px 24px; color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 400; border-left: 2px solid transparent; transition: all 0.25s ease; }
+        .sidebar a:hover { color: var(--text); background: rgba(15,207,176,0.06); border-left-color: var(--teal); }
+        .sidebar a.active { color: var(--blue); background: var(--blue-dim); border-left-color: var(--blue); font-weight: 600; }
+        .sidebar a.logout { color: rgba(248,113,113,0.7); }
+        .sidebar a.logout:hover { color: #f87171; background: rgba(248,113,113,0.07); border-left-color: #f87171; }
+        .main { margin-left: 210px; flex: 1; min-height: 100vh; background: radial-gradient(ellipse at 80% 5%, rgba(59,130,246,0.07) 0%, transparent 50%), radial-gradient(ellipse at 5% 85%, rgba(168,85,247,0.05) 0%, transparent 50%); }
+        .topbar { padding: 18px 40px; border-bottom: 1px solid var(--border); background: rgba(8,15,26,0.7); backdrop-filter: blur(16px); position: sticky; top: 0; z-index: 50; }
+        .topbar h2 { font-size: 15px; font-weight: 600; color: var(--text); }
+        .topbar p  { font-size: 12px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+        .wrap { padding: 40px 40px 80px; max-width: 1100px; }
+        .hero { margin-bottom: 32px; animation: fadeUp 0.6s ease both; }
+        .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); background: var(--blue-dim); border: 1px solid rgba(59,130,246,0.2); border-radius: 20px; padding: 5px 14px; margin-bottom: 18px; }
+        .hero h1 { font-family: 'DM Serif Display', serif; font-size: clamp(28px, 3.5vw, 44px); font-weight: 400; line-height: 1.2; background: linear-gradient(135deg, #e8f0fe 0%, #3b82f6 50%, #a855f7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 10px; }
+        .hero p { font-size: 15px; color: var(--muted); font-weight: 300; max-width: 540px; line-height: 1.7; }
+        .warning-banner { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px; background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: 14px; margin-bottom: 28px; animation: fadeUp 0.6s 0.05s ease both; position: relative; overflow: hidden; }
+        .warning-banner::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #fbbf24, #f97316, transparent); }
+        .warn-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+        .warn-text { font-size: 13px; color: rgba(251,191,36,0.85); font-weight: 400; line-height: 1.6; }
+        .warn-text strong { color: #fbbf24; font-weight: 700; }
+        .search-card { background: var(--card); border: 1px solid rgba(59,130,246,0.2); border-radius: 20px; padding: 28px; margin-bottom: 24px; position: relative; overflow: hidden; animation: fadeUp 0.6s 0.1s ease both; }
+        .search-card::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%; height: 1px; background: linear-gradient(90deg, transparent, rgba(59,130,246,0.5), transparent); }
+        .search-row { display: flex; gap: 10px; align-items: stretch; }
+        .drug-input { flex: 1; padding: 14px 18px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 15px; font-family: 'Sora', sans-serif; outline: none; transition: all 0.3s; }
+        .drug-input:focus { border-color: rgba(59,130,246,0.5); background: rgba(59,130,246,0.05); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .drug-input::placeholder { color: rgba(232,240,254,0.2); }
+        .search-btn { padding: 14px 28px; background: linear-gradient(135deg, #3b82f6, #a855f7); border: none; border-radius: 12px; color: #fff; font-size: 14px; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 18px rgba(59,130,246,0.25); position: relative; overflow: hidden; white-space: nowrap; }
+        .search-btn::after { content: ''; position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent); transform: skewX(-20deg); animation: shimmer 2.5s infinite; }
+        @keyframes shimmer { 0%{left:-100%} 60%,100%{left:150%} }
+        .search-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(59,130,246,0.4); }
+        .quick-drugs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+        .quick-chip { padding: 6px 14px; border-radius: 20px; background: rgba(59,130,246,0.07); border: 1px solid rgba(59,130,246,0.2); color: #93c5fd; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'Sora', sans-serif; }
+        .quick-chip:hover { background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.4); transform: translateY(-1px); }
+        .ai-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--teal); background: var(--teal-dim); border: 1px solid rgba(15,207,176,0.2); border-radius: 20px; padding: 4px 12px; margin-top: 12px; }
+        .drug-loading { display: none; text-align: center; padding: 48px 24px; color: var(--muted); }
+        .drug-loading.show { display: block; }
+        .drug-spin { display: inline-block; width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .drug-result { display: none; animation: fadeUp 0.5s ease both; }
+        .drug-result.show { display: block; }
+        .drug-hero-card { background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(168,85,247,0.06)); border: 1px solid rgba(59,130,246,0.2); border-radius: 18px; padding: 24px 28px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px; position: relative; overflow: hidden; }
+        .drug-hero-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #3b82f6, #a855f7, transparent); }
+        .drug-icon-big { width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(135deg, #3b82f6, #a855f7); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; box-shadow: 0 8px 24px rgba(59,130,246,0.25); }
+        .drug-hero-info h2 { font-family: 'DM Serif Display', serif; font-size: 26px; font-weight: 400; margin-bottom: 4px; }
+        .drug-hero-info .drug-category { font-size: 12px; color: #93c5fd; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
+        .drug-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+        .drug-tag { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .drug-tag.rx  { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+        .drug-tag.otc { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+        .drug-tag.gen { background: rgba(59,130,246,0.1); color: #93c5fd; border: 1px solid rgba(59,130,246,0.2); }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        .info-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: border-color 0.25s, transform 0.25s; }
+        .info-card:hover { border-color: rgba(59,130,246,0.25); transform: translateY(-2px); }
+        .info-card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.02); }
+        .info-card-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+        .ic-blue   { background: var(--blue-dim); }
+        .ic-green  { background: rgba(34,197,94,0.12); }
+        .ic-amber  { background: rgba(251,191,36,0.12); }
+        .ic-purple { background: var(--purple-dim); }
+        .ic-red    { background: rgba(248,113,113,0.12); }
+        .ic-teal   { background: var(--teal-dim); }
+        .info-card-header h3 { font-size: 13px; font-weight: 600; color: var(--text); }
+        .info-card-header p  { font-size: 10px; color: var(--muted); font-weight: 300; margin-top: 1px; }
+        .info-card-body { padding: 16px 18px; }
+        .uses-list { display: flex; flex-direction: column; gap: 8px; }
+        .use-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text); font-weight: 300; line-height: 1.5; }
+        .use-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); flex-shrink: 0; }
+        .dosage-table { width: 100%; border-collapse: collapse; }
+        .dosage-table th { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 8px 0; text-align: left; border-bottom: 1px solid var(--border); }
+        .dosage-table td { font-size: 13px; color: var(--text); font-weight: 300; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
+        .dosage-table tr:last-child td { border-bottom: none; }
+        .dosage-table td:first-child { font-weight: 600; color: var(--muted); font-size: 11px; width: 90px; padding-right: 12px; }
+        .timing-chips { display: flex; flex-direction: column; gap: 10px; }
+        .timing-chip { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.02); }
+        .timing-emoji { font-size: 18px; flex-shrink: 0; }
+        .timing-text strong { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+        .timing-text span { font-size: 12px; color: var(--muted); font-weight: 300; line-height: 1.5; }
+        .side-effects-wrap { display: flex; flex-direction: column; gap: 10px; }
+        .side-effect-group { margin-bottom: 4px; }
+        .side-effect-label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+        .side-effect-label.common { color: var(--amber); }
+        .side-effect-label.serious { color: var(--red); }
+        .side-effect-label.rare { color: var(--purple); }
+        .side-effect-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .side-chip { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .side-chip.common  { background: rgba(251,191,36,0.1); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+        .side-chip.serious { background: rgba(248,113,113,0.1); color: var(--red);   border: 1px solid rgba(248,113,113,0.2); }
+        .side-chip.rare    { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(168,85,247,0.2); }
+        .warnings-list { display: flex; flex-direction: column; gap: 10px; }
+        .warning-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 10px; background: rgba(248,113,113,0.05); border: 1px solid rgba(248,113,113,0.15); }
+        .warning-item .wi-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+        .warning-item .wi-text { font-size: 12.5px; color: rgba(248,113,113,0.85); font-weight: 300; line-height: 1.55; }
+        .warning-item .wi-text strong { color: var(--red); font-weight: 600; }
+        .interactions-list { display: flex; flex-direction: column; gap: 8px; }
+        .interaction-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); font-size: 13px; color: var(--text); font-weight: 300; }
+        .int-icon { font-size: 14px; flex-shrink: 0; }
+        .int-level { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: auto; white-space: nowrap; }
+        .int-level.moderate { background: rgba(251,191,36,0.1); color: var(--amber); }
+        .int-level.major    { background: rgba(248,113,113,0.1); color: var(--red); }
+        .int-level.minor    { background: var(--teal-dim); color: var(--teal); }
+        .storage-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .storage-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; background: var(--teal-dim); border: 1px solid rgba(15,207,176,0.2); font-size: 12px; color: var(--teal); font-weight: 600; }
+        .bottom-warning { margin-top: 20px; padding: 18px 22px; background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); border-radius: 14px; display: flex; align-items: flex-start; gap: 14px; }
+        .bottom-warning .bw-icon { font-size: 20px; flex-shrink: 0; }
+        .bottom-warning .bw-text { font-size: 13px; color: rgba(251,191,36,0.8); font-weight: 300; line-height: 1.65; }
+        .bottom-warning .bw-text strong { color: #fbbf24; font-weight: 700; }
+        .not-found { text-align: center; padding: 48px 24px; color: var(--muted); }
+        .not-found .nf-icon { font-size: 48px; display: block; margin-bottom: 14px; opacity: 0.4; }
+        .not-found h3 { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+        .not-found p  { font-size: 13px; font-weight: 300; line-height: 1.7; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    </style>
+</head>
+<body>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+    </button>
+
+<div class="sidebar">
+    <div class="sidebar-logo">
+    <span class="sidebar-logo-name">⚕ Curia</span>
+    <span class="sidebar-logo-sub">Smart Health Assist</span>
+</div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="/dashboard">🏠 Dashboard</a>
+        <a href="/chat">💬 AI Chat</a>
+        <div class="nav-section">Community</div>
+        <a href="/community">🌐 Community</a>
+        <div class="nav-section">Tools</div>
+        <a href="/bmi">📊 Smart Health Index</a>
+        <a href="/menstrual">🌸 Menstrual Tracker</a>
+        <a href="/fitness">💪 Fitness Planner</a>
+        <a href="/drug" class="active">💊 Drug Info Assistant</a>
+        <a href="/disease">🦠 Disease Library</a>
+        <a href="/health-risk">❤️ Health Risk Predictor</a>
+        <a href="/nearby">🗺️ Nearby Services</a>
+        <div class="nav-section">Account</div>
+        <a href="/profile">👤 Profile</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/logout" class="logout">🚪 Logout</a>
+    </div>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <h2>Drug Info Assistant</h2>
+        <p>General drug information — uses, dosage, side effects and warnings</p>
+    </div>
+    <div class="wrap">
+        <div class="hero">
+            <div class="eyebrow">💊 Medicine Guide</div>
+            <h1>Drug Info Assistant</h1>
+            <p>Search any medicine to instantly see its uses, dosage guidance, when to take it, common side effects, and important warnings.</p>
+        </div>
+
+        <div class="warning-banner">
+            <span class="warn-icon">⚠️</span>
+            <div class="warn-text">
+                <strong>General Information Only.</strong> This tool provides general educational information about medicines. It is <strong>not a substitute for professional medical advice.</strong> Always consult a licensed doctor or pharmacist before taking any medicine.
+            </div>
+        </div>
+
+        <div class="search-card">
+            <div style="font-size:14px;font-weight:600;margin-bottom:6px;">🔍 Search Any Medicine</div>
+            <div style="font-size:12px;color:var(--muted);font-weight:300;margin-bottom:16px;">Type any drug name — brand or generic — and press Enter or click Search</div>
+            <div class="search-row">
+                <input type="text" class="drug-input" id="drugInput"
+                    placeholder="e.g. Paracetamol, Atorvastatin, Losartan, Metoprolol..."
+                    onkeydown="if(event.key==='Enter') searchDrug()">
+                <button class="search-btn" onclick="searchDrug()">🔍 Search</button>
+            </div>
+            <div class="ai-badge">✨ AI Powered — Search any medicine, not just listed ones</div>
+            <div class="quick-drugs" style="margin-top:14px;">
+                <span class="quick-chip" onclick="quickSearch('Paracetamol')">💊 Paracetamol</span>
+                <span class="quick-chip" onclick="quickSearch('Ibuprofen')">💊 Ibuprofen</span>
+                <span class="quick-chip" onclick="quickSearch('Amoxicillin')">💊 Amoxicillin</span>
+                <span class="quick-chip" onclick="quickSearch('Metformin')">💊 Metformin</span>
+                <span class="quick-chip" onclick="quickSearch('Omeprazole')">💊 Omeprazole</span>
+                <span class="quick-chip" onclick="quickSearch('Atorvastatin')">💊 Atorvastatin</span>
+                <span class="quick-chip" onclick="quickSearch('Cetirizine')">💊 Cetirizine</span>
+                <span class="quick-chip" onclick="quickSearch('Azithromycin')">💊 Azithromycin</span>
+                <span class="quick-chip" onclick="quickSearch('Aspirin')">💊 Aspirin</span>
+                <span class="quick-chip" onclick="quickSearch('Dolo 650')">💊 Dolo 650</span>
+                <span class="quick-chip" onclick="quickSearch('Losartan')">💊 Losartan</span>
+                <span class="quick-chip" onclick="quickSearch('Amlodipine')">💊 Amlodipine</span>
+            </div>
+        </div>
+
+        <div class="drug-loading" id="drugLoading">
+            <div class="drug-spin"></div>
+            <p style="font-size:13px;font-weight:300;">Fetching drug information from AI...</p>
+        </div>
+
+        <div class="drug-result" id="drugResult">
+            <div id="drugContent"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleSidebar(){var s=document.querySelector('.sidebar'),o=document.getElementById('sidebarOverlay'),b=document.getElementById('hamburgerBtn');if(!s)return;if(s.classList.contains('mobile-open')){closeSidebar();}else{s.style.display='flex';s.style.flexDirection='column';setTimeout(function(){s.classList.add('mobile-open');},10);if(o){o.style.display='block';setTimeout(function(){o.classList.add('show');},20);}if(b)b.classList.add('open');document.body.style.overflow='hidden';}}
+function closeSidebar(){var s=document.querySelector('.sidebar'),o=document.getElementById('sidebarOverlay'),b=document.getElementById('hamburgerBtn');if(s){s.classList.remove('mobile-open');setTimeout(function(){if(!s.classList.contains('mobile-open')){s.style.display='';s.style.flexDirection='';}},350);}if(o){o.classList.remove('show');setTimeout(function(){o.style.display='none';},300);}if(b)b.classList.remove('open');document.body.style.overflow='';}
+document.addEventListener('DOMContentLoaded',function(){var o=document.getElementById('sidebarOverlay');if(o)o.style.display='none';var sb=document.querySelector('.sidebar');if(sb){sb.addEventListener('click',function(e){if(e.target.tagName==='A')closeSidebar();});}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSidebar();});
+
+// ── SEARCH FUNCTION — Groq AI powered ──
+function quickSearch(drug) {
+    document.getElementById('drugInput').value = drug;
+    searchDrug();
+}
+
+function searchDrug() {
+    const input = document.getElementById('drugInput').value.trim();
+    if (!input) return;
+
+    document.getElementById('drugResult').classList.remove('show');
+    document.getElementById('drugLoading').classList.add('show');
+    document.getElementById('drugLoading').querySelector('p').textContent = 'Fetching drug information from AI...';
+
+    fetch('/drug-search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ drug: input })
+    })
+    .then(r => r.json())
+    .then(res => {
+        document.getElementById('drugLoading').classList.remove('show');
+        if (res.status === 'ok' && res.data && !res.data.error) {
+            document.getElementById('drugContent').innerHTML = buildDrugHTML(res.data);
+        } else {
+            document.getElementById('drugContent').innerHTML = buildNotFound(input);
+        }
+        document.getElementById('drugResult').classList.add('show');
+        document.getElementById('drugResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    })
+    .catch(() => {
+        document.getElementById('drugLoading').classList.remove('show');
+        document.getElementById('drugContent').innerHTML = buildNotFound(input);
+        document.getElementById('drugResult').classList.add('show');
+    });
+}
+
+function buildDrugHTML(d) {
+    const typeLabel = d.type === 'rx'
+        ? '<span class="drug-tag rx">Prescription Only</span>'
+        : '<span class="drug-tag otc">Over The Counter</span>';
+
+    const alsoKnown = (d.also_known || []).map(n => `<span class="drug-tag gen">${n}</span>`).join('');
+    const usesList  = (d.uses || []).map(u => `<div class="use-item"><div class="use-dot"></div>${u}</div>`).join('');
+
+    const dosageRows = (d.dosage || []).map(r => `
+        <tr><td>${r.group}</td><td>${r.dose}</td><td>${r.freq}</td><td>${r.max}</td></tr>`).join('');
+
+    const timingList = (d.timing || []).map(t => `
+        <div class="timing-chip">
+            <span class="timing-emoji">${t.emoji}</span>
+            <div class="timing-text"><strong>${t.title}</strong><span>${t.detail}</span></div>
+        </div>`).join('');
+
+    const se = d.side_effects || {};
+    const commonChips  = (se.common  || []).map(s => `<span class="side-chip common">${s}</span>`).join('');
+    const seriousChips = (se.serious || []).map(s => `<span class="side-chip serious">${s}</span>`).join('');
+    const rareChips    = (se.rare    || []).map(s => `<span class="side-chip rare">${s}</span>`).join('');
+
+    const warningsList = (d.warnings || []).map(w => `
+        <div class="warning-item">
+            <span class="wi-icon">${w.icon}</span>
+            <div class="wi-text">${w.text}</div>
+        </div>`).join('');
+
+    const intList = (d.interactions || []).map(i => `
+        <div class="interaction-item">
+            <span class="int-icon">⚡</span>
+            <span>${i.drug} — <span style="color:var(--muted);font-size:12px;">${i.note}</span></span>
+            <span class="int-level ${i.level}">${i.level.charAt(0).toUpperCase()+i.level.slice(1)}</span>
+        </div>`).join('');
+
+    const storageChips = (d.storage || []).map(s => `<div class="storage-chip">📦 ${s}</div>`).join('');
+
+    return `
+        <div class="drug-hero-card">
+            <div class="drug-icon-big">💊</div>
+            <div class="drug-hero-info">
+                <h2>${d.name}</h2>
+                <div class="drug-category">${d.category}</div>
+                <div class="drug-tags">${typeLabel}${alsoKnown}</div>
+            </div>
+        </div>
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-blue">✅</div>
+                    <div><h3>Uses & Indications</h3><p>What this medicine is prescribed for</p></div>
+                </div>
+                <div class="info-card-body"><div class="uses-list">${usesList}</div></div>
+            </div>
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-green">📏</div>
+                    <div><h3>Dosage Guidance</h3><p>General doses — follow doctor's prescription</p></div>
+                </div>
+                <div class="info-card-body">
+                    <table class="dosage-table">
+                        <thead><tr><th>Group</th><th>Dose</th><th>Frequency</th><th>Max</th></tr></thead>
+                        <tbody>${dosageRows}</tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-amber">⏰</div>
+                    <div><h3>When to Take</h3><p>Before food / after food / timing guidance</p></div>
+                </div>
+                <div class="info-card-body"><div class="timing-chips">${timingList}</div></div>
+            </div>
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-red">⚠️</div>
+                    <div><h3>Side Effects</h3><p>Known reactions — report serious ones to doctor</p></div>
+                </div>
+                <div class="info-card-body">
+                    <div class="side-effects-wrap">
+                        <div class="side-effect-group">
+                            <div class="side-effect-label common">Common</div>
+                            <div class="side-effect-chips">${commonChips}</div>
+                        </div>
+                        <div class="side-effect-group" style="margin-top:12px">
+                            <div class="side-effect-label serious">Serious — Consult Doctor</div>
+                            <div class="side-effect-chips">${seriousChips}</div>
+                        </div>
+                        <div class="side-effect-group" style="margin-top:12px">
+                            <div class="side-effect-label rare">Rare</div>
+                            <div class="side-effect-chips">${rareChips}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-red">🚨</div>
+                    <div><h3>Warnings & Precautions</h3><p>Important safety information</p></div>
+                </div>
+                <div class="info-card-body"><div class="warnings-list">${warningsList}</div></div>
+            </div>
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-purple">⚡</div>
+                    <div><h3>Drug Interactions</h3><p>Medicines that may interact</p></div>
+                </div>
+                <div class="info-card-body"><div class="interactions-list">${intList}</div></div>
+            </div>
+        </div>
+        <div class="info-card" style="margin-bottom:16px;">
+            <div class="info-card-header">
+                <div class="info-card-icon ic-teal">📦</div>
+                <div><h3>Storage Instructions</h3><p>How to store this medicine correctly</p></div>
+            </div>
+            <div class="info-card-body"><div class="storage-chips">${storageChips}</div></div>
+        </div>
+        <div class="bottom-warning">
+            <span class="bw-icon">⚠️</span>
+            <div class="bw-text">
+                <strong>This is general information only. Always consult a doctor before taking any medicine.</strong>
+                The information above is for educational purposes only and should not replace professional medical advice, diagnosis, or treatment.
+            </div>
+        </div>`;
+}
+
+function buildNotFound(input) {
+    return `
+        <div class="not-found">
+            <span class="nf-icon">🔍</span>
+            <h3>Medicine not found</h3>
+            <p>We couldn't find information on "<strong style="color:var(--text)">${input}</strong>".<br>
+            Try a different spelling or use the <a href="/chat" style="color:var(--blue)">AI Health Chat</a> to ask about this medicine.</p>
+        </div>`;
+}
+</script>
+</body>
+</html>

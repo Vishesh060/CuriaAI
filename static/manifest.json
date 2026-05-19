@@ -1,0 +1,38 @@
+{
+  "name": "Curia Smart Health",
+  "short_name": "Curia",
+  "description": "AI-powered Smart Health Assistant",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040d18",
+  "theme_color": "#00e5c3",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/static/css/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/css/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/static/css/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Curia AI Dashboard"
+    },
+    {
+      "src": "/static/css/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Curia AI Mobile"
+    }
+  ]
+}

@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <style>
+    @media (max-width: 768px) {
+        .hamburger-btn { display: flex !important; visibility: visible !important; opacity: 1 !important; }
+    }
+    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <title>Health Chat — Smart Health</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal:#0fcfb0; --teal-dim:rgba(15,207,176,0.12);
+            --blue:#3b82f6; --bg:#080f1a;
+            --card:rgba(255,255,255,0.04); --border:rgba(255,255,255,0.08);
+            --text:#e8f0fe; --muted:rgba(232,240,254,0.45);
+            --red:#f87171;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:var(--bg);font-family:'Sora',sans-serif;color:var(--text);height:100vh;display:flex;overflow:hidden;}
+
+        /* ── SIDEBAR ── */
+        .sidebar{width:210px;height:100vh;background:rgba(8,15,26,0.95);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:32px 0;gap:4px;flex-shrink:0;overflow-y:auto;}
+        .sidebar-logo{font-family:'DM Serif Display',serif;font-size:17px;color:var(--teal);padding:0 24px 28px;border-bottom:1px solid var(--border);margin-bottom:12px;}
+        .nav-section{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:rgba(232,240,254,0.2);padding:12px 24px 6px;}
+        .sidebar a{display:flex;align-items:center;gap:10px;padding:11px 24px;color:var(--muted);text-decoration:none;font-size:13.5px;border-left:2px solid transparent;transition:all 0.25s;}
+        .sidebar a:hover{color:var(--text);background:rgba(15,207,176,0.06);border-left-color:var(--teal);}
+        .sidebar a.active{color:var(--teal);background:var(--teal-dim);border-left-color:var(--teal);font-weight:600;}
+        .sidebar a.logout{color:rgba(248,113,113,0.7);}
+        .sidebar a.logout:hover{color:#f87171;background:rgba(248,113,113,0.07);border-left-color:#f87171;}
+
+        /* ── CHAT LAYOUT ── */
+        .chat-layout{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;
+            background:radial-gradient(ellipse at 80% 5%,rgba(15,207,176,0.06) 0%,transparent 50%),
+                        radial-gradient(ellipse at 5% 90%,rgba(59,130,246,0.05) 0%,transparent 50%);}
+
+        /* ── DESKTOP HEADER ── */
+        .chat-header{flex:0 0 auto;padding:12px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(8,15,26,0.7);backdrop-filter:blur(16px);flex-wrap:wrap;gap:8px;}
+        .chat-header-left{display:flex;align-items:center;gap:12px;}
+        .doctor-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#0fcfb0,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 0 3px rgba(15,207,176,0.2);}
+        .doctor-info h2{font-size:14px;font-weight:600;}
+        .doctor-info .online{font-size:11px;color:var(--teal);display:flex;align-items:center;gap:5px;}
+        .online-dot{width:6px;height:6px;background:var(--teal);border-radius:50%;animation:blink 2s infinite;}
+        @keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+        .header-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+        .ctrl-wrap{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:9px;padding:6px 12px;}
+        .ctrl-wrap label{font-size:10px;color:var(--muted);font-weight:600;white-space:nowrap;}
+        .ctrl-select{background:transparent;border:none;outline:none;color:var(--text);font-size:12px;font-family:'Sora',sans-serif;cursor:pointer;min-width:110px;}
+        .ctrl-select option{background:#0d1a2e;}
+        .allergy-wrap{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:9px;padding:6px 12px;}
+        .allergy-wrap label{font-size:10px;color:var(--muted);font-weight:600;white-space:nowrap;}
+        .allergy-input{background:transparent;border:none;outline:none;color:var(--text);font-size:12px;font-family:'Sora',sans-serif;width:120px;}
+        .allergy-input::placeholder{color:rgba(232,240,254,0.2);}
+
+        .sos-btn{display:flex;align-items:center;gap:5px;padding:7px 14px;background:rgba(248,113,113,0.15);border:1px solid rgba(248,113,113,0.5);border-radius:20px;color:#f87171;font-size:12px;font-weight:700;font-family:'Sora',sans-serif;cursor:pointer;transition:all 0.25s;animation:sosPulse 2s ease-in-out infinite;text-decoration:none;}
+        .sos-btn:hover{background:rgba(248,113,113,0.28);}
+        @keyframes sosPulse{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,0.4);}50%{box-shadow:0 0 0 5px rgba(248,113,113,0);}}
+        .sos-dot{width:7px;height:7px;background:#f87171;border-radius:50%;animation:pulse 1.2s infinite;}
+        .voice-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--card);border:1px solid var(--border);border-radius:20px;color:var(--muted);font-size:12px;font-family:'Sora',sans-serif;cursor:pointer;transition:all 0.25s;}
+        .voice-btn:hover{border-color:rgba(15,207,176,0.3);color:var(--teal);background:var(--teal-dim);}
+        .toggle-symptoms{padding:7px 14px;background:rgba(15,207,176,0.1);border:1px solid rgba(15,207,176,0.2);border-radius:8px;color:var(--teal);font-size:12px;font-family:'Sora',sans-serif;cursor:pointer;transition:all 0.2s;}
+        .toggle-symptoms:hover{background:var(--teal-dim);}
+        .header-identity{display:contents;}
+
+        /* ── SYMPTOM PANEL ── */
+        .symptom-panel{flex:0 0 auto;background:rgba(7,18,37,0.9);border-bottom:1px solid var(--border);padding:14px 24px;display:none;overflow-y:auto;max-height:40vh;}
+        .symptom-panel.show{display:block;animation:slideDown 0.3s ease;}
+        @keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+        .symptom-panel h4{font-size:12px;font-weight:600;color:var(--teal);margin-bottom:10px;}
+        .symptom-grid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;}
+        .s-chip{padding:5px 12px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:20px;font-size:12px;color:var(--muted);cursor:pointer;transition:all 0.2s;user-select:none;}
+        .s-chip.selected{background:var(--teal-dim);border-color:rgba(15,207,176,0.4);color:var(--teal);font-weight:600;}
+        .symptom-actions{display:flex;gap:8px;}
+        .s-btn{padding:7px 16px;border-radius:8px;font-size:12px;font-family:'Sora',sans-serif;font-weight:600;cursor:pointer;transition:all 0.2s;}
+        .s-btn-send{background:linear-gradient(135deg,#0fcfb0,#3b82f6);border:none;color:#080f1a;}
+        .s-btn-clear{background:transparent;border:1px solid var(--border);color:var(--muted);}
+
+        /* ── MESSAGES ── */
+        .messages{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;}
+        .messages::-webkit-scrollbar{width:4px;}
+        .messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+        .welcome-state{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px;text-align:center;padding:32px;animation:fadeUp 0.6s ease both;}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+        .welcome-icon{font-size:44px;opacity:0.6;}
+        .welcome-state h3{font-family:'DM Serif Display',serif;font-size:22px;font-weight:400;}
+        .welcome-state p{font-size:13px;color:var(--muted);font-weight:300;max-width:400px;line-height:1.7;}
+        .country-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:var(--teal-dim);border:1px solid rgba(15,207,176,0.25);border-radius:20px;font-size:11px;color:var(--teal);font-weight:600;}
+        .suggestion-chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:6px;}
+        .chip{padding:7px 14px;background:var(--card);border:1px solid var(--border);border-radius:20px;font-size:12px;color:var(--muted);cursor:pointer;transition:all 0.25s;font-family:'Sora',sans-serif;}
+        .chip:hover{border-color:rgba(15,207,176,0.3);color:var(--teal);background:var(--teal-dim);}
+        .emergency-banner{background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.35);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;}
+        .emergency-banner::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#f87171,#f472b6,transparent);}
+        .msg-row{display:flex;gap:10px;align-items:flex-end;animation:msgIn 0.35s cubic-bezier(0.22,1,0.36,1) both;}
+        @keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        .msg-row.user{flex-direction:row-reverse;}
+        .msg-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+        .msg-row.doctor .msg-avatar{background:linear-gradient(135deg,#0fcfb0,#3b82f6);}
+        .msg-row.user .msg-avatar{background:rgba(255,255,255,0.08);border:1px solid var(--border);}
+        .bubble{max-width:70%;padding:13px 16px;border-radius:16px;font-size:13.5px;line-height:1.75;font-weight:300;}
+        .msg-row.doctor .bubble{background:rgba(15,207,176,0.07);border:1px solid rgba(15,207,176,0.15);border-bottom-left-radius:4px;}
+        .msg-row.user .bubble{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);border-bottom-right-radius:4px;}
+        .bubble .sender{font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;}
+        .msg-row.doctor .bubble .sender{color:var(--teal);}
+        .msg-row.user .bubble .sender{color:rgba(147,197,253,0.8);}
+        .severity-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:10px;}
+        .severity-mild{background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.3);color:#22c55e;}
+        .severity-moderate{background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.3);color:#fbbf24;}
+        .severity-serious{background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:#f87171;}
+        .bubble-content strong{font-weight:700;color:var(--teal);}
+        .bubble-content .section-title{font-weight:700;color:var(--teal);margin:12px 0 6px;display:block;font-size:12px;letter-spacing:0.03em;}
+        .bubble-content .bullet-item{display:flex;gap:7px;margin:3px 0;}
+        .bubble-content .bullet-dot{color:var(--teal);flex-shrink:0;}
+        .bubble-content .numbered-item{display:flex;gap:7px;margin:4px 0;}
+        .bubble-content .num-badge{background:rgba(15,207,176,0.15);color:var(--teal);border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:2px;}
+        .bubble-content .medicine-item{background:rgba(15,207,176,0.05);border:1px solid rgba(15,207,176,0.15);border-radius:8px;padding:8px 11px;margin:4px 0;}
+        .bubble-content .medicine-name{font-weight:700;color:var(--teal);font-size:12px;}
+        .bubble-content .medicine-detail{font-size:11px;color:var(--muted);margin-top:2px;}
+        .bubble-content .followup-box{background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.2);border-radius:8px;padding:10px 13px;margin-top:10px;font-size:13px;color:rgba(147,197,253,0.9);}
+        .bubble-content .followup-label{font-size:10px;font-weight:700;color:#93c5fd;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;}
+        .bubble-content p{margin:3px 0;}
+        .typing-bubble{display:none;}
+        .typing-bubble.show{display:flex;}
+        .typing-dots{display:flex;align-items:center;gap:5px;padding:13px 16px;}
+        .typing-dots span{width:6px;height:6px;background:var(--teal);border-radius:50%;animation:dotBounce 1.2s infinite;}
+        .typing-dots span:nth-child(2){animation-delay:0.2s;}
+        .typing-dots span:nth-child(3){animation-delay:0.4s;}
+        @keyframes dotBounce{0%,80%,100%{transform:scale(0.7);opacity:0.5}40%{transform:scale(1);opacity:1}}
+
+        /* ── INPUT BAR ── */
+        .input-bar{flex:0 0 auto;padding:12px 24px 20px;border-top:1px solid var(--border);background:rgba(8,15,26,0.6);backdrop-filter:blur(16px);}
+        .input-row{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:13px;padding:5px 5px 5px 18px;transition:border-color 0.3s,box-shadow 0.3s;}
+        .input-row:focus-within{border-color:rgba(15,207,176,0.4);box-shadow:0 0 0 3px rgba(15,207,176,0.08);}
+        .input-row input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:13.5px;font-family:'Sora',sans-serif;font-weight:300;padding:8px 0;}
+        .input-row input::placeholder{color:rgba(232,240,254,0.25);}
+        .send-btn{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,#0fcfb0,#3b82f6);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:transform 0.2s,box-shadow 0.2s;flex-shrink:0;}
+        .send-btn:hover{transform:scale(1.05);box-shadow:0 4px 18px rgba(15,207,176,0.35);}
+        .input-hint{font-size:10px;color:var(--muted);margin-top:6px;padding-left:4px;}
+
+        /* ── MODALS ── */
+        .voice-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(8px);z-index:200;align-items:center;justify-content:center;}
+        .voice-overlay.show{display:flex;}
+        .voice-modal{background:#0d1a2e;border:1px solid var(--border);border-radius:24px;padding:40px;text-align:center;width:320px;animation:modalPop 0.3s cubic-bezier(0.22,1,0.36,1);}
+        @keyframes modalPop{from{opacity:0;transform:scale(0.85)}to{opacity:1;transform:scale(1)}}
+        .voice-ring{width:80px;height:80px;border-radius:50%;background:var(--teal-dim);border:2px solid rgba(15,207,176,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:32px;position:relative;}
+        .voice-ring.listening::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid rgba(15,207,176,0.4);animation:ringPulse 1.2s ease-out infinite;}
+        .voice-ring.listening::after{content:'';position:absolute;inset:-18px;border-radius:50%;border:2px solid rgba(15,207,176,0.2);animation:ringPulse 1.2s ease-out 0.3s infinite;}
+        @keyframes ringPulse{from{transform:scale(1);opacity:1}to{transform:scale(1.3);opacity:0}}
+        .voice-modal h3{font-family:'DM Serif Display',serif;font-size:20px;font-weight:400;margin-bottom:8px;}
+        .voice-status{font-size:12px;color:var(--muted);min-height:36px;line-height:1.6;margin-bottom:20px;}
+        .voice-actions{display:flex;gap:8px;}
+        .voice-start{flex:1;padding:11px;background:linear-gradient(135deg,#0fcfb0,#3b82f6);border:none;border-radius:9px;color:#080f1a;font-size:13px;font-weight:700;font-family:'Sora',sans-serif;cursor:pointer;}
+        .voice-close{padding:11px 16px;background:var(--card);border:1px solid var(--border);border-radius:9px;color:var(--muted);font-size:13px;font-family:'Sora',sans-serif;cursor:pointer;}
+        .sos-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);z-index:300;align-items:center;justify-content:center;}
+        .sos-overlay.show{display:flex;}
+        .sos-modal{background:#0d1a2e;border:2px solid rgba(248,113,113,0.5);border-radius:24px;padding:36px 32px;text-align:center;width:340px;max-width:90vw;animation:modalPop 0.3s cubic-bezier(0.22,1,0.36,1);position:relative;overflow:hidden;}
+        .sos-modal::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#f87171,#f472b6,#f87171);}
+        .sos-icon{font-size:52px;margin-bottom:14px;display:block;animation:sosBounce 0.8s ease-in-out infinite;}
+        @keyframes sosBounce{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+        .sos-modal h3{font-family:'DM Serif Display',serif;font-size:22px;font-weight:400;color:#f87171;margin-bottom:10px;}
+        .sos-modal p{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:20px;}
+        .sos-numbers{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+        .sos-num-btn{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.25);border-radius:12px;text-decoration:none;transition:all 0.2s;}
+        .sos-num-btn:hover{background:rgba(248,113,113,0.18);}
+        .sos-num-btn .sn-label{font-size:13px;font-weight:600;color:#f87171;}
+        .sos-num-btn .sn-num{font-family:'DM Serif Display',serif;font-size:22px;color:#f87171;}
+        .sos-close-btn{padding:11px 24px;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:13px;font-family:'Sora',sans-serif;cursor:pointer;}
+
+        /* ════════════════════════════════════════════════════════
+           MOBILE HEADER — FINAL FIX
+           Row 1: [🫀 name · status]  ............  [🚨 SOS]
+           Row 2: [🇮🇳▾]  [🩺 Symptoms ──────────]  [🎤]
+           
+           KEY: Country = flag+arrow only (compact)
+                Symptoms = flex:1 (fills middle)
+                Voice = icon only (compact)
+                All in one row, nothing wraps, nothing cuts
+        ════════════════════════════════════════════════════════ */
+        @media (max-width: 768px) {
+
+            html, body {
+                height:100%!important; overflow:hidden!important;
+                position:fixed!important; width:100%!important;
+                top:0!important; left:0!important;
+            }
+            .chat-layout {
+                position:fixed!important; inset:0!important;
+                width:100dvw!important; height:100dvh!important;
+                height:-webkit-fill-available!important;
+                display:flex!important; flex-direction:column!important; overflow:hidden!important;
+            }
+
+            /* Header: 2-row column layout */
+            .chat-header {
+                flex:0 0 auto!important;
+                /* left padding = hamburger width (42px) + gap (10px) = 52px, plus 10px right */
+                padding:8px 10px 8px 58px!important;
+                display:flex!important;
+                flex-direction:column!important;
+                gap:6px!important;
+                background:rgba(8,15,26,0.94)!important;
+                border-bottom:1px solid var(--border)!important;
+                backdrop-filter:blur(16px)!important;
+                /* make sure it doesn't overflow screen */
+                width:100%!important;
+                overflow:hidden!important;
+            }
+
+            /* ── ROW 1: identity + SOS ── */
+            .chat-header-left {
+                display:flex!important;
+                align-items:center!important;
+                justify-content:space-between!important;
+                width:100%!important;
+                gap:6px!important;
+                min-width:0!important;
+            }
+            .header-identity {
+                display:flex!important;
+                align-items:center!important;
+                gap:8px!important;
+                min-width:0!important;
+                flex:1!important;
+                overflow:hidden!important;
+            }
+            .doctor-avatar {
+                width:30px!important; height:30px!important; font-size:14px!important;
+                flex-shrink:0!important;
+                box-shadow:0 0 0 2px rgba(15,207,176,0.3)!important;
+            }
+            .doctor-info { min-width:0!important; flex:1!important; overflow:hidden!important; }
+            .doctor-info h2 {
+                font-size:12.5px!important; font-weight:600!important;
+                white-space:nowrap!important; overflow:hidden!important;
+                text-overflow:ellipsis!important; line-height:1.3!important;
+            }
+            .doctor-info .online { font-size:9.5px!important; gap:3px!important; margin-top:1px!important; }
+            .online-dot { width:5px!important; height:5px!important; }
+
+            /* SOS button — compact, right side */
+            .sos-btn {
+                flex-shrink:0!important;
+                padding:5px 10px!important; font-size:11px!important;
+                border-radius:14px!important; gap:4px!important;
+                white-space:nowrap!important;
+            }
+            .sos-dot { width:5px!important; height:5px!important; }
+
+            /* ── ROW 2: [flag▾] [🩺 Symptoms] [🎤] ── */
+            .header-controls {
+                display:flex!important;
+                align-items:center!important;
+                width:100%!important;
+                gap:6px!important;
+                flex-wrap:nowrap!important;
+                overflow:hidden!important;
+            }
+
+            /* Country: show ONLY the flag emoji + dropdown arrow — no text */
+            .ctrl-wrap {
+                flex-shrink:0!important;
+                padding:5px 6px!important;
+                border-radius:8px!important;
+                gap:0!important;
+                /* fixed width just enough for flag + arrow */
+                width:auto!important;
+            }
+            .ctrl-wrap label { display:none!important; }
+            /* Hide the text of selected option — show only flag via custom approach */
+            .ctrl-select {
+                /* Make select show only the flag portion by making it narrow */
+                width:38px!important;
+                min-width:0!important;
+                font-size:14px!important;
+                padding:0!important;
+                cursor:pointer!important;
+                /* The flag emoji is first char of option text */
+                color:transparent!important;           /* hide text */
+                text-shadow:0 0 0 var(--text)!important; /* show emoji only */
+                -webkit-appearance:none!important;
+                appearance:none!important;
+                background:transparent!important;
+                border:none!important;
+                outline:none!important;
+            }
+            /* Show flag emoji naturally — override color trick for emoji */
+            .ctrl-select { color:var(--text)!important; text-shadow:none!important; }
+            /* Override to just be small enough for flag */
+            .ctrl-select { width:32px!important; font-size:15px!important; }
+
+            /* Hide allergy on mobile */
+            .allergy-wrap { display:none!important; }
+            .input-hint   { display:none!important; }
+
+            /* Symptoms: takes all remaining space */
+            .toggle-symptoms {
+                flex:1!important;
+                padding:6px 8px!important;
+                font-size:11.5px!important;
+                border-radius:8px!important;
+                white-space:nowrap!important;
+                text-align:center!important;
+                overflow:hidden!important;
+                min-width:0!important;
+            }
+
+            /* Voice: icon + text, compact */
+            .voice-btn {
+                flex-shrink:0!important;
+                padding:6px 10px!important;
+                font-size:11.5px!important;
+                border-radius:8px!important;
+                gap:3px!important;
+                white-space:nowrap!important;
+            }
+
+            /* ── REST OF LAYOUT ── */
+            .symptom-panel { flex:0 0 auto!important; max-height:35vh!important; overflow-y:auto!important; padding:12px!important; }
+            .messages { flex:1 1 0!important; min-height:0!important; overflow-y:auto!important; overflow-x:hidden!important; padding:12px!important; -webkit-overflow-scrolling:touch!important; overscroll-behavior-y:contain!important; }
+            .input-bar { flex:0 0 auto!important; padding:8px 12px!important; padding-bottom:max(12px,env(safe-area-inset-bottom))!important; border-top:1px solid var(--border)!important; background:rgba(8,15,26,0.95)!important; }
+            .input-row input { font-size:16px!important; }
+            .bubble { max-width:88%!important; font-size:13px!important; word-break:break-word!important; overflow-wrap:anywhere!important; }
+            .msg-avatar { width:26px!important; height:26px!important; }
+            .voice-modal { width:90%!important; max-width:300px!important; padding:24px!important; }
+            .sos-modal   { width:90%!important; padding:24px 20px!important; }
+        }
+
+        @media (max-width: 380px) {
+            .chat-header { padding:7px 8px 7px 54px!important; gap:5px!important; }
+            .doctor-info h2 { font-size:11.5px!important; }
+            .toggle-symptoms { font-size:11px!important; padding:5px 6px!important; }
+            .voice-btn { font-size:11px!important; padding:5px 8px!important; }
+            .sos-btn { padding:5px 8px!important; font-size:10.5px!important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+    <span></span><span></span><span></span>
+</button>
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar">
+    <div class="sidebar-logo">
+        <span class="sidebar-logo-name">⚕ Curia</span>
+        <span class="sidebar-logo-sub">Smart Health Assist</span>
+    </div>
+    <div class="nav-section">Main</div>
+    <a href="/dashboard">🏠 Dashboard</a>
+    <a href="/chat" class="active">💬 AI Chat</a>
+    <div class="nav-section">Community</div>
+    <a href="/community">🌐 Community</a>
+    <div class="nav-section">Tools</div>
+    <a href="/bmi">📊 Smart Health Index</a>
+    <a href="/menstrual">🌸 Menstrual Tracker</a>
+    <a href="/fitness">💪 Fitness Planner</a>
+    <a href="/drug">💊 Drug Info Assistant</a>
+    <a href="/disease">🦠 Disease Library</a>
+    <a href="/health-risk">❤️ Health Risk Predictor</a>
+    <a href="/nearby">🗺️ Nearby Services</a>
+    <div class="nav-section">Account</div>
+    <a href="/profile">👤 Profile</a>
+    <a href="/about">ℹ️ About</a>
+    <a href="/logout" class="logout">🚪 Logout</a>
+</div>
+
+<!-- ── CHAT LAYOUT ── -->
+<div class="chat-layout">
+
+    <div class="chat-header">
+
+        <!-- ROW 1: [avatar · name · status]  [SOS] -->
+        <div class="chat-header-left">
+            <div class="header-identity">
+                <div class="doctor-avatar">🫀</div>
+                <div class="doctor-info">
+                    <h2>Curia Ai Health Assist</h2>
+                    <div class="online"><span class="online-dot"></span> Always available</div>
+                </div>
+            </div>
+            <button class="sos-btn" onclick="openSOS()">
+                <span class="sos-dot"></span> 🚨 SOS
+            </button>
+        </div>
+
+        <!-- ROW 2: [🇮🇳]  [🩺 Symptoms]  [🎤 Voice] -->
+        <div class="header-controls">
+            <!-- Country: flag-only compact select -->
+            <div class="ctrl-wrap">
+                <label>🌍</label>
+                <select class="ctrl-select" id="countrySelect" onchange="updateCountryBadge()" title="Select country">
+                    <option value="India" selected>🇮🇳</option>
+                    <option value="United States">🇺🇸</option>
+                    <option value="United Kingdom">🇬🇧</option>
+                    <option value="Canada">🇨🇦</option>
+                    <option value="Australia">🇦🇺</option>
+                    <option value="Germany">🇩🇪</option>
+                    <option value="UAE">🇦🇪</option>
+                    <option value="Saudi Arabia">🇸🇦</option>
+                    <option value="Singapore">🇸🇬</option>
+                    <option value="Pakistan">🇵🇰</option>
+                    <option value="Bangladesh">🇧🇩</option>
+                    <option value="Nepal">🇳🇵</option>
+                </select>
+            </div>
+
+            <!-- Desktop allergy (hidden mobile) -->
+            <div class="allergy-wrap">
+                <label>🚫 Allergy:</label>
+                <input class="allergy-input" id="allergyInput" placeholder="e.g. penicillin">
+            </div>
+
+            <!-- Symptoms -->
+            <button class="toggle-symptoms" onclick="toggleSymptoms()">🩺 Symptoms</button>
+
+            <!-- Voice -->
+            <button class="voice-btn" onclick="openVoice()">🎤 Voice</button>
+        </div>
+
+    </div>
+
+    <!-- SYMPTOM PANEL -->
+    <div class="symptom-panel" id="symptomPanel">
+        <h4>🩺 SELECT YOUR SYMPTOMS</h4>
+        <div class="symptom-grid">
+            <div class="s-chip" onclick="toggleChip(this)">🤕 Headache</div>
+            <div class="s-chip" onclick="toggleChip(this)">🌡️ Fever</div>
+            <div class="s-chip" onclick="toggleChip(this)">🤧 Cold / Runny Nose</div>
+            <div class="s-chip" onclick="toggleChip(this)">😮‍💨 Cough</div>
+            <div class="s-chip" onclick="toggleChip(this)">🤢 Nausea</div>
+            <div class="s-chip" onclick="toggleChip(this)">🤮 Vomiting</div>
+            <div class="s-chip" onclick="toggleChip(this)">🫃 Stomach Pain</div>
+            <div class="s-chip" onclick="toggleChip(this)">💩 Diarrhea</div>
+            <div class="s-chip" onclick="toggleChip(this)">🦴 Body Pain</div>
+            <div class="s-chip" onclick="toggleChip(this)">😴 Fatigue / Weakness</div>
+            <div class="s-chip" onclick="toggleChip(this)">😵 Dizziness</div>
+            <div class="s-chip" onclick="toggleChip(this)">😮‍💨 Difficulty Breathing</div>
+            <div class="s-chip" onclick="toggleChip(this)">❤️ Chest Pain</div>
+            <div class="s-chip" onclick="toggleChip(this)">🔙 Back Pain</div>
+            <div class="s-chip" onclick="toggleChip(this)">😴 Insomnia</div>
+            <div class="s-chip" onclick="toggleChip(this)">🍽️ Loss of Appetite</div>
+            <div class="s-chip" onclick="toggleChip(this)">👁️ Eye Irritation</div>
+            <div class="s-chip" onclick="toggleChip(this)">👂 Ear Pain</div>
+            <div class="s-chip" onclick="toggleChip(this)">🦷 Toothache</div>
+            <div class="s-chip" onclick="toggleChip(this)">🤒 Sore Throat</div>
+        </div>
+        <div class="symptom-actions">
+            <button class="s-btn s-btn-send" onclick="sendSymptoms()">🔍 Analyze Symptoms</button>
+            <button class="s-btn s-btn-clear" onclick="clearSymptoms()">✕ Clear</button>
+        </div>
+    </div>
+
+    <!-- MESSAGES -->
+    <div class="messages" id="messages">
+        <div class="welcome-state" id="welcomeState">
+            <div class="welcome-icon">💬</div>
+            <h3>How can I help you today?</h3>
+            <div class="country-badge" id="countryBadge">🇮🇳 Medicines for India</div>
+            <p>Select symptoms using the 🩺 Symptoms button, type your problem, or tap 🚨 SOS for emergency contacts.</p>
+            <div class="suggestion-chips">
+                <div class="chip" onclick="sendChip(this)">I have a headache</div>
+                <div class="chip" onclick="sendChip(this)">Fever since 2 days</div>
+                <div class="chip" onclick="sendChip(this)">Cold & cough</div>
+                <div class="chip" onclick="sendChip(this)">Stomach pain</div>
+                <div class="chip" onclick="sendChip(this)">Feeling weak</div>
+            </div>
+        </div>
+        <div class="msg-row doctor typing-bubble" id="typingBubble">
+            <div class="msg-avatar">🫀</div>
+            <div class="bubble" style="padding:0;background:rgba(15,207,176,0.08);border:1px solid rgba(15,207,176,0.15);border-bottom-left-radius:4px;">
+                <div class="typing-dots"><span></span><span></span><span></span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INPUT BAR -->
+    <div class="input-bar">
+        <div class="input-row">
+            <input type="text" id="message" placeholder="Describe your symptoms...">
+            <button class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+        <div class="input-hint">Press Enter to send · 🚨 SOS for emergencies · ⚠️ Not a substitute for medical advice</div>
+    </div>
+
+</div>
+
+<!-- VOICE MODAL -->
+<div class="voice-overlay" id="voiceOverlay">
+    <div class="voice-modal">
+        <div class="voice-ring" id="voiceRing">👩‍⚕️</div>
+        <h3>Curia Assist Voice</h3>
+        <div class="voice-status" id="voiceStatus">Press Start and speak your symptoms clearly.</div>
+        <div class="voice-actions">
+            <button class="voice-start" onclick="startVoice()">🎙 Start</button>
+            <button class="voice-close" onclick="closeVoice()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- SOS MODAL -->
+<div class="sos-overlay" id="sosOverlay" onclick="closeSOS(event)">
+    <div class="sos-modal" onclick="event.stopPropagation()">
+        <span class="sos-icon">🚨</span>
+        <h3>Emergency Contacts</h3>
+        <p>If you or someone is experiencing a medical emergency, call one of these numbers immediately.</p>
+        <div class="sos-numbers">
+            <a href="tel:112" class="sos-num-btn"><span class="sn-label">🚑 National Emergency</span><span class="sn-num">112</span></a>
+            <a href="tel:108" class="sos-num-btn"><span class="sn-label">🏥 Ambulance Service</span><span class="sn-num">108</span></a>
+            <a href="tel:104" class="sos-num-btn"><span class="sn-label">💊 Health Helpline</span><span class="sn-num">104</span></a>
+            <a href="tel:102" class="sos-num-btn"><span class="sn-label">👶 Maternal Helpline</span><span class="sn-num">102</span></a>
+        </div>
+        <button class="sos-close-btn" onclick="closeSOS()">Close</button>
+    </div>
+</div>
+
+<script>
+    /* ── country value map for badge (flag-only options → country name) ── */
+    const countryMap = {
+        "India":"India","United States":"United States","United Kingdom":"United Kingdom",
+        "Canada":"Canada","Australia":"Australia","Germany":"Germany",
+        "UAE":"UAE","Saudi Arabia":"Saudi Arabia","Singapore":"Singapore",
+        "Pakistan":"Pakistan","Bangladesh":"Bangladesh","Nepal":"Nepal"
+    };
+    const countryFlags = {
+        "India":"🇮🇳","United States":"🇺🇸","United Kingdom":"🇬🇧","Canada":"🇨🇦",
+        "Australia":"🇦🇺","Germany":"🇩🇪","UAE":"🇦🇪","Saudi Arabia":"🇸🇦",
+        "Singapore":"🇸🇬","Pakistan":"🇵🇰","Bangladesh":"🇧🇩","Nepal":"🇳🇵"
+    };
+
+    const messagesEl   = document.getElementById("messages");
+    const typingBubble = document.getElementById("typingBubble");
+
+    function applyViewport(){
+        const layout=document.querySelector('.chat-layout');
+        if(!layout) return;
+        if(window.visualViewport) layout.style.height=window.visualViewport.height+'px';
+        messagesEl.scrollTop=messagesEl.scrollHeight;
+    }
+    if(window.visualViewport){
+        window.visualViewport.addEventListener('resize',applyViewport);
+        window.visualViewport.addEventListener('scroll',applyViewport);
+    } else { window.addEventListener('resize',applyViewport); }
+    applyViewport();
+    document.getElementById('message').addEventListener('focus',()=>setTimeout(applyViewport,350));
+
+    const msgObserver=new MutationObserver(()=>{messagesEl.scrollTop=messagesEl.scrollHeight;});
+    msgObserver.observe(messagesEl,{childList:true,subtree:true});
+
+    function updateCountryBadge(){
+        const c=document.getElementById("countrySelect").value;
+        const b=document.getElementById("countryBadge");
+        if(b) b.textContent=`${countryFlags[c]||"🌍"} Medicines for ${c}`;
+    }
+    function getCountry(){return document.getElementById("countrySelect").value;}
+    function getAllergies(){const el=document.getElementById("allergyInput");return el?el.value.trim():"";}
+    function removeWelcome(){const w=document.getElementById("welcomeState");if(w)w.remove();}
+    function toggleSymptoms(){document.getElementById("symptomPanel").classList.toggle("show");}
+    function toggleChip(el){el.classList.toggle("selected");}
+    function clearSymptoms(){document.querySelectorAll(".s-chip.selected").forEach(c=>c.classList.remove("selected"));}
+    function openSOS(){document.getElementById("sosOverlay").classList.add("show");}
+    function closeSOS(e){if(!e||e.target===document.getElementById("sosOverlay"))document.getElementById("sosOverlay").classList.remove("show");}
+
+    function sendSymptoms(){
+        const selected=[...document.querySelectorAll(".s-chip.selected")].map(c=>c.textContent.replace(/[🤕🌡️🤧😮‍💨🤢🤮🫃💩🦴😴😵❤️🔙👁️👂🦷🤒🍽️]/gu,'').trim());
+        if(!selected.length){alert("Please select at least one symptom.");return;}
+        document.getElementById("symptomPanel").classList.remove("show");
+        clearSymptoms();
+        sendWithText(`I have the following symptoms: ${selected.join(", ")}`);
+    }
+
+    function extractSeverity(text){
+        const match=text.match(/\*\*[🔴🟡🟢]?\s*Severity Level\*\*:?\s*([^\n]+)/i);
+        if(!match) return null;
+        const l=match[1].toLowerCase();
+        if(l.includes("serious")||l.includes("severe")) return "serious";
+        if(l.includes("moderate")) return "moderate";
+        return "mild";
+    }
+    function formatText(text){
+        let html='';
+        const severity=extractSeverity(text);
+        if(severity){
+            const labels={mild:"🟢 Mild",moderate:"🟡 Moderate",serious:"🔴 Serious"};
+            html+=`<div class="severity-badge severity-${severity}">${labels[severity]}</div>`;
+            text=text.replace(/\*\*[🔴🟡🟢]?\s*Severity Level\*\*:?\s*[^\n]+\n?/i,'');
+        }
+        if(text.includes("🚨")||text.includes("EMERGENCY"))
+            return `<div class="emergency-banner">${text.replace(/\n/g,'<br>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')}</div>`;
+        const lines=text.split('\n'); let inFollowup=false;
+        lines.forEach(line=>{
+            line=line.trim();
+            if(!line){if(!inFollowup)html+='<br>';return;}
+            if(/\*\*.*follow.?up.*question.*\*\*/i.test(line)||/❓/.test(line)){
+                inFollowup=true;
+                html+=`<div class="followup-box"><div class="followup-label">❓ Follow-up Question</div>`;
+                const q=line.replace(/\*\*.*?\*\*/g,'').replace(/❓/g,'').replace(/:/,'').trim();
+                if(q)html+=`<div>${cleanInline(q)}</div>`;
+                return;
+            }
+            if(inFollowup){html+=`<div>${cleanInline(line)}</div></div>`;inFollowup=false;return;}
+            const boldH=line.match(/^\*\*(.+?)\*\*:?\s*$/);
+            if(boldH){html+=`<span class="section-title">${boldH[1]}</span>`;return;}
+            const numBold=line.match(/^(\d+)\.\s+\*\*(.+?)\*\*:?\s*(.*)$/);
+            if(numBold){html+=`<div class="numbered-item"><div class="num-badge">${numBold[1]}</div><div><strong>${numBold[2]}</strong>${numBold[3]?': '+cleanInline(numBold[3]):''}</div></div>`;return;}
+            const bulletBold=line.match(/^[\*\-]\s+\*\*(.+?)\*\*:?\s*(.*)$/);
+            if(bulletBold){
+                const isMed=/mg|ml|tablet|capsule|syrup|dose|twice|once|daily|strip|apply|cream/i.test(line);
+                if(isMed)html+=`<div class="medicine-item"><div class="medicine-name">💊 ${bulletBold[1]}</div><div class="medicine-detail">${cleanInline(bulletBold[2])}</div></div>`;
+                else html+=`<div class="bullet-item"><span class="bullet-dot">•</span><div><strong>${bulletBold[1]}</strong>${bulletBold[2]?': '+cleanInline(bulletBold[2]):''}</div></div>`;
+                return;
+            }
+            const bullet=line.match(/^[\*\-]\s+(.+)$/);
+            if(bullet){html+=`<div class="bullet-item"><span class="bullet-dot">•</span><div>${cleanInline(bullet[1])}</div></div>`;return;}
+            html+=`<p>${cleanInline(line)}</p>`;
+        });
+        if(inFollowup)html+='</div>';
+        return html;
+    }
+    function cleanInline(t){return t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');}
+
+    function appendMessage(role,text,isEmergency=false){
+        removeWelcome();
+        const isUser=role==="user";
+        const row=document.createElement("div");
+        row.className=`msg-row ${isUser?"user":"doctor"}`;
+        row.innerHTML=`<div class="msg-avatar">${isUser?"🧑":"🫀"}</div><div class="bubble"><div class="sender">${isUser?"You":"Curia AI"}</div><div class="bubble-content">${isUser?text:formatText(text)}</div></div>`;
+        messagesEl.insertBefore(row,typingBubble);
+        messagesEl.scrollTop=messagesEl.scrollHeight;
+        if(isEmergency)setTimeout(()=>openSOS(),800);
+    }
+    function showTyping(){typingBubble.classList.add("show");messagesEl.scrollTop=messagesEl.scrollHeight;}
+    function hideTyping(){typingBubble.classList.remove("show");}
+
+    async function sendWithText(message){
+        appendMessage("user",message); showTyping();
+        try{
+            const res=await fetch("/chat-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,country:getCountry(),allergies:getAllergies()})});
+            const data=await res.json();
+            hideTyping();
+            appendMessage("doctor",data.reply||"I couldn't generate a response. Please try again.",data.is_emergency||false);
+        }catch(err){hideTyping();appendMessage("doctor","Connection error. Please check your internet.");}
+    }
+    async function sendMessage(){
+        const input=document.getElementById("message");
+        const msg=input.value.trim(); if(!msg)return;
+        input.value=""; sendWithText(msg);
+    }
+    function sendChip(el){sendWithText(el.textContent);}
+    document.getElementById("message").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage();});
+
+    function openVoice(){document.getElementById("voiceOverlay").classList.add("show");}
+    function closeVoice(){
+        document.getElementById("voiceOverlay").classList.remove("show");
+        document.getElementById("voiceRing").classList.remove("listening");
+        document.getElementById("voiceStatus").textContent="Press Start and speak your symptoms clearly.";
+    }
+    function startVoice(){
+        const recog=new(window.SpeechRecognition||window.webkitSpeechRecognition)();
+        recog.lang="en-US"; recog.start();
+        const ring=document.getElementById("voiceRing"),status=document.getElementById("voiceStatus");
+        ring.classList.add("listening"); status.textContent="🎙 Listening... speak now";
+        recog.onresult=async function(e){
+            const speech=e.results[0][0].transcript;
+            status.textContent="You said: "+speech; ring.classList.remove("listening");
+            try{
+                const res=await fetch("/chat-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:speech,country:getCountry(),allergies:getAllergies()})});
+                const data=await res.json();
+                status.textContent="Answered! Check the chat.";
+                speakAI(data.reply); appendMessage("user",speech); appendMessage("doctor",data.reply,data.is_emergency||false);
+            }catch(err){status.textContent="Connection error.";}
+        };
+        recog.onerror=()=>{ring.classList.remove("listening");status.textContent="Could not hear you.";};
+    }
+    function speakAI(text){
+        const clean=text.replace(/\*\*/g,'').replace(/\*/g,'');
+        const s=new SpeechSynthesisUtterance(clean); s.lang="en-US"; window.speechSynthesis.speak(s);
+    }
+</script>
+
+<script>
+(function(){
+    function getSidebar(){return document.querySelector('.sidebar');}
+    function getOverlay(){return document.getElementById('sidebarOverlay');}
+    function getBtn()   {return document.getElementById('hamburgerBtn');}
+    window.toggleSidebar=function(){
+        var s=getSidebar(),o=getOverlay(),b=getBtn(); if(!s)return;
+        if(s.classList.contains('mobile-open')){window.closeSidebar();}
+        else{
+            s.style.display='flex'; s.style.flexDirection='column';
+            setTimeout(function(){s.classList.add('mobile-open');},10);
+            if(o){o.style.display='block';setTimeout(function(){o.classList.add('show');},20);}
+            if(b)b.classList.add('open');
+            document.body.style.overflow='hidden';
+        }
+    };
+    window.closeSidebar=function(){
+        var s=getSidebar(),o=getOverlay(),b=getBtn();
+        if(s){s.classList.remove('mobile-open');setTimeout(function(){if(!s.classList.contains('mobile-open')){s.style.display='';s.style.flexDirection='';}},350);}
+        if(o){o.classList.remove('show');setTimeout(function(){o.style.display='none';},300);}
+        if(b)b.classList.remove('open');
+        document.body.style.overflow='';
+    };
+    document.addEventListener('DOMContentLoaded',function(){
+        var o=getOverlay(); if(o)o.style.display='none';
+        var sb=getSidebar();
+        if(sb){sb.addEventListener('click',function(e){if(e.target.tagName==='A')window.closeSidebar();});}
+    });
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')window.closeSidebar();});
+})();
+</script>
+
+</body>
+</html>

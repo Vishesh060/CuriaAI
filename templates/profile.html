@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <title>Profile — Smart Health</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --teal: #0fcfb0; --teal-dim: rgba(15,207,176,0.12);
+            --blue: #3b82f6;
+            --bg: #080f1a; --card: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08); --text: #e8f0fe;
+            --muted: rgba(232,240,254,0.45);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:var(--bg); font-family:'Sora',sans-serif; color:var(--text); display:flex; min-height:100vh; }
+
+        /* ── SIDEBAR ── */
+        .sidebar { width:210px; height:100vh; background:rgba(8,15,26,0.98); border-right:1px solid var(--border); display:flex; flex-direction:column; position:fixed; top:0; left:0; z-index:100; overflow-y:auto; }
+        .sidebar-logo { font-family:'DM Serif Display',serif; font-size:17px; color:var(--teal); padding:28px 24px 24px; border-bottom:1px solid var(--border); }
+        .sidebar-logo span { display:block; font-family:'Sora',sans-serif; font-size:10px; font-weight:300; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-top:3px; }
+        .sidebar-nav { flex:1; display:flex; flex-direction:column; padding:16px 0; gap:2px; }
+        .nav-section { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:rgba(232,240,254,0.2); padding:12px 24px 6px; }
+        .sidebar a { display:flex; align-items:center; gap:10px; padding:11px 24px; color:var(--muted); text-decoration:none; font-size:13.5px; font-weight:400; border-left:2px solid transparent; transition:all 0.25s ease; }
+        .sidebar a:hover { color:var(--text); background:rgba(15,207,176,0.06); border-left-color:var(--teal); }
+        .sidebar a.active { color:var(--teal); background:var(--teal-dim); border-left-color:var(--teal); font-weight:600; }
+        .sidebar a.logout { color:rgba(248,113,113,0.7); }
+        .sidebar a.logout:hover { color:#f87171; background:rgba(248,113,113,0.07); border-left-color:#f87171; }
+
+        /* ── MAIN ── */
+        .main { margin-left:210px; flex:1; min-height:100vh; background:radial-gradient(ellipse at 75% 8%,rgba(15,207,176,0.07) 0%,transparent 50%),radial-gradient(ellipse at 5% 85%,rgba(59,130,246,0.05) 0%,transparent 50%); }
+        .topbar { padding:18px 40px; border-bottom:1px solid var(--border); background:rgba(8,15,26,0.7); backdrop-filter:blur(16px); position:sticky; top:0; z-index:50; }
+        .topbar h2 { font-size:15px; font-weight:600; }
+        .topbar p  { font-size:12px; color:var(--muted); font-weight:300; margin-top:2px; }
+        .wrap { padding:40px 40px 80px; max-width:960px; }
+
+        .hero { margin-bottom:32px; animation:fadeUp 0.6s ease both; }
+        .eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:11px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--teal); background:var(--teal-dim); border:1px solid rgba(15,207,176,0.2); border-radius:20px; padding:5px 14px; margin-bottom:18px; }
+        .hero h1 { font-family:'DM Serif Display',serif; font-size:clamp(28px,3.5vw,42px); font-weight:400; line-height:1.2; background:linear-gradient(135deg,#e8f0fe 0%,#0fcfb0 55%,#3b82f6 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:10px; }
+        .hero p { font-size:15px; color:var(--muted); font-weight:300; line-height:1.7; }
+
+        .flash-success { background:rgba(15,207,176,0.1); border:1px solid rgba(15,207,176,0.25); border-radius:10px; padding:12px 16px; font-size:13px; color:var(--teal); margin-bottom:20px; animation:fadeUp 0.4s ease both; }
+        .flash-error   { background:rgba(248,113,113,0.1); border:1px solid rgba(248,113,113,0.25); border-radius:10px; padding:12px 16px; font-size:13px; color:#fca5a5; margin-bottom:20px; }
+
+        /* ── PROFILE HEADER ── */
+        .profile-header { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:28px 32px; display:flex; align-items:center; gap:24px; margin-bottom:24px; position:relative; overflow:hidden; animation:fadeUp 0.6s 0.1s ease both; }
+        .profile-header::before { content:''; position:absolute; top:0; left:15%; right:15%; height:1px; background:linear-gradient(90deg,transparent,rgba(15,207,176,0.4),transparent); }
+
+        .avatar-wrap { position:relative; flex-shrink:0; cursor:pointer; }
+        .avatar { width:88px; height:88px; border-radius:50%; background:linear-gradient(135deg,#0fcfb0,#3b82f6); display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:700; color:#080f1a; box-shadow:0 0 0 4px rgba(15,207,176,0.15); overflow:hidden; transition:all 0.3s; animation:avatarPulse 3s ease-in-out infinite; }
+        .avatar img { width:100%; height:100%; object-fit:cover; }
+
+        @keyframes avatarPulse {
+            0%,100%{ box-shadow:0 0 0 4px rgba(15,207,176,0.15),0 8px 28px rgba(15,207,176,0.2); }
+            50%    { box-shadow:0 0 0 8px rgba(15,207,176,0.08),0 8px 36px rgba(59,130,246,0.3); }
+        }
+
+        .avatar-upload-overlay { position:absolute; inset:0; border-radius:50%; background:rgba(0,0,0,0.55); display:flex; flex-direction:column; align-items:center; justify-content:center; opacity:0; transition:opacity 0.25s; font-size:11px; font-weight:600; color:#fff; gap:3px; }
+        .avatar-upload-overlay .cam { font-size:20px; }
+        .avatar-wrap:hover .avatar-upload-overlay { opacity:1; }
+        .avatar-wrap:hover .avatar { box-shadow:0 0 0 4px rgba(15,207,176,0.4); }
+
+        #avatarFileInput { display:none; }
+
+        .online-ring { position:absolute; bottom:4px; right:4px; width:14px; height:14px; background:var(--teal); border-radius:50%; border:2px solid var(--bg); animation:ringBlink 2s infinite; }
+        @keyframes ringBlink { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+        .avatar-hint { font-size:10px; color:var(--muted); margin-top:6px; text-align:center; font-weight:300; }
+
+        .profile-meta h2 { font-family:'DM Serif Display',serif; font-size:24px; font-weight:400; color:var(--text); margin-bottom:4px; }
+        .profile-meta .sub { font-size:13px; color:var(--muted); font-weight:300; margin-bottom:10px; }
+        .profile-badges { display:flex; gap:8px; flex-wrap:wrap; }
+        .badge { display:inline-flex; align-items:center; gap:5px; padding:4px 12px; border-radius:20px; font-size:11px; font-weight:600; }
+        .badge.member { background:var(--teal-dim); color:var(--teal); border:1px solid rgba(15,207,176,0.2); }
+        .badge.gender { background:rgba(59,130,246,0.12); color:#93c5fd; border:1px solid rgba(59,130,246,0.2); }
+        .badge.blood  { background:rgba(248,113,113,0.1); color:#f87171; border:1px solid rgba(248,113,113,0.2); }
+
+        /* ── EDIT CARD ── */
+        .edit-card { background:var(--card); border:1px solid var(--border); border-radius:20px; overflow:hidden; margin-bottom:20px; animation:fadeUp 0.6s 0.2s ease both; }
+        .edit-card-header { padding:18px 28px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+        .edit-card-header h3 { font-size:14px; font-weight:600; }
+        .edit-card-header p  { font-size:11px; color:var(--muted); font-weight:300; margin-top:2px; }
+        .edit-card-body { padding:28px; }
+        .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+        .field { display:flex; flex-direction:column; gap:7px; }
+        .field.full { grid-column:span 2; }
+        .field label { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+
+        /* ── INPUT WRAP — FIX: icon aur text ka gap sahi ── */
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-icon {
+            position: absolute;
+            left: 12px;
+            font-size: 15px;
+            line-height: 1;
+            pointer-events: none;
+            opacity: 0.45;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+            z-index: 1;
+            /* Emoji size normalize */
+            font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+        }
+        .field input, .field select {
+            width: 100%;
+            padding: 12px 14px 12px 42px;  /* left padding bada kiya — icon ke liye room */
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'Sora', sans-serif;
+            outline: none;
+            transition: all 0.3s;
+            appearance: none;
+        }
+        .field select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%230fcfb0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; background-color:rgba(255,255,255,0.05); padding-right:36px; cursor:pointer; }
+        .field select option { background:#0d1a2e; color:var(--text); }
+        .field input::placeholder { color:rgba(232,240,254,0.2); }
+        .field input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(0.5) sepia(1) saturate(3) hue-rotate(160deg); cursor:pointer; }
+        .field input:focus, .field select:focus { border-color:rgba(15,207,176,0.5); background:rgba(15,207,176,0.05); box-shadow:0 0 0 3px rgba(15,207,176,0.1); transform:translateY(-1px); }
+        .field input[readonly] { opacity:0.5; cursor:not-allowed; }
+        .field-hint { font-size:11px; color:var(--muted); font-weight:300; margin-top:3px; }
+        .section-sep { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:rgba(15,207,176,0.5); grid-column:span 2; padding-bottom:4px; border-bottom:1px solid var(--border); margin-top:6px; }
+
+        .save-btn { display:inline-flex; align-items:center; gap:8px; padding:13px 28px; background:linear-gradient(135deg,#0fcfb0,#3b82f6); border:none; border-radius:10px; color:#080f1a; font-size:14px; font-weight:700; font-family:'Sora',sans-serif; cursor:pointer; transition:transform 0.2s,box-shadow 0.2s; box-shadow:0 4px 18px rgba(15,207,176,0.25); position:relative; overflow:hidden; }
+        .save-btn::after { content:''; position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent); transform:skewX(-20deg); animation:shimmer 2.5s infinite; }
+        @keyframes shimmer { 0%{left:-100%} 60%,100%{left:150%} }
+        .save-btn:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(15,207,176,0.35); }
+
+        /* ── ACTIVITY ROW — FIX: text ek hi line me ── */
+        .activity-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            animation: fadeUp 0.6s 0.4s ease both;
+            margin-bottom: 20px;
+        }
+        .activity-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px 12px;
+            text-align: center;
+            transition: transform 0.25s, border-color 0.25s;
+            min-width: 0;          /* ← important: grid overflow prevent */
+            overflow: hidden;
+        }
+        .activity-card:hover { transform:translateY(-3px); border-color:rgba(15,207,176,0.2); }
+        .activity-icon  { font-size:24px; margin-bottom:10px; display:block; }
+        .activity-label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 6px;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+        .activity-value {
+            font-family: 'DM Serif Display', serif;
+            font-size: 20px;           /* desktop pe 22px tha, thoda chhota kiya */
+            color: var(--teal);
+            white-space: nowrap;       /* ← ek hi line me rakho */
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .logout-btn { display:inline-flex; align-items:center; gap:8px; margin-top:8px; padding:12px 24px; background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.2); border-radius:10px; color:#f87171; font-size:14px; font-weight:600; font-family:'Sora',sans-serif; cursor:pointer; text-decoration:none; transition:all 0.25s; animation:fadeUp 0.6s 0.5s ease both; }
+        .logout-btn:hover { background:rgba(248,113,113,0.15); border-color:rgba(248,113,113,0.4); transform:translateY(-1px); }
+
+        .pic-status { font-size:11px; color:var(--teal); margin-top:4px; text-align:center; min-height:14px; }
+
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+        /* ── MOBILE ── */
+        @media(max-width:768px){
+            .main { margin-left:0 !important; }
+            .wrap { padding:16px 14px 60px !important; }
+            .topbar { padding:10px 14px 10px 62px !important; }
+            .form-grid { grid-template-columns:1fr !important; }
+            .field.full { grid-column:span 1 !important; }
+            .section-sep { grid-column:span 1 !important; }
+            .profile-header { flex-direction:column !important; align-items:flex-start !important; gap:16px !important; padding:20px !important; }
+            .edit-card-body { padding:18px !important; }
+
+            /* Activity cards mobile fix */
+            .activity-row { gap:8px !important; }
+            .activity-card { padding:14px 6px !important; }
+            .activity-icon { font-size:20px !important; margin-bottom:6px !important; }
+            .activity-label { font-size:9px !important; }
+            .activity-value {
+                font-size:15px !important;
+                white-space:nowrap !important;
+                overflow:hidden !important;
+                text-overflow:ellipsis !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+    </button>
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar">
+    <div class="sidebar-logo">
+    <span class="sidebar-logo-name">⚕ Curia</span>
+    <span class="sidebar-logo-sub">Smart Health Assist</span>
+</div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="/dashboard">🏠 Dashboard</a>
+        <a href="/chat">💬 AI Chat</a>
+        <div class="nav-section">Community</div>
+        <a href="/community">🌐 Community</a>
+        <div class="nav-section">Tools</div>
+        <a href="/bmi">📊 Smart Health Index</a>
+        <a href="/menstrual">🌸 Menstrual Tracker</a>
+        <a href="/fitness">💪 Fitness Planner</a>
+        <a href="/drug">💊 Drug Info Assistant</a>
+        <a href="/disease">🦠 Disease Library</a>
+        <a href="/health-risk">❤️ Health Risk Predictor</a>
+        <a href="/nearby">🗺️ Nearby Services</a>
+        <div class="nav-section">Account</div>
+        <a href="/profile" class="active">👤 Profile</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/logout" class="logout">🚪 Logout</a>
+    </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main">
+    <div class="topbar">
+        <h2>My Profile</h2>
+        <p>View and edit your personal health details</p>
+    </div>
+
+    <div class="wrap">
+        <div class="hero">
+            <div class="eyebrow">👤 Account</div>
+            <h1>Your Profile</h1>
+            <p>Keep your personal details and profile photo up to date for the best experience.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=True) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-{{ category }}">{{ '✅' if category == 'success' else '⚠' }} {{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- ── PROFILE HEADER ── -->
+        <div class="profile-header">
+            <div>
+                <div class="avatar-wrap" onclick="document.getElementById('avatarFileInput').click()" title="Click to change photo">
+                    <div class="avatar" id="avatarDisplay">
+                        {% if user.profile_pic and user.profile_pic != '' %}
+                            <img src="{{ user.profile_pic }}" alt="Profile" id="avatarImg">
+                        {% else %}
+                            <span id="avatarInitial">{{ user.first_name[0]|upper if user.first_name else session.user[0]|upper }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="avatar-upload-overlay">
+                        <span class="cam">📷</span>
+                        <span>Change</span>
+                    </div>
+                    <div class="online-ring"></div>
+                </div>
+                <div class="avatar-hint">Click photo to change</div>
+                <div class="pic-status" id="picStatus"></div>
+                <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarChange(this)">
+            </div>
+            <div class="profile-meta">
+                <h2>{{ user.first_name }} {{ user.last_name }}</h2>
+                <div class="sub">@{{ session.user }}{% if user.email %} · {{ user.email }}{% endif %}</div>
+                <div class="profile-badges">
+                    <span class="badge member">✦ Health Member</span>
+                    {% if user.gender and user.gender != 'Not specified' %}
+                    <span class="badge gender">{{ user.gender }}</span>
+                    {% endif %}
+                    {% if user.blood_group %}
+                    <span class="badge blood">🩸 {{ user.blood_group }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- ── EDIT FORM ── -->
+        <div class="edit-card">
+            <div class="edit-card-header">
+                <div>
+                    <h3>✏️ Edit Personal Details</h3>
+                    <p>Update your information and click Save</p>
+                </div>
+            </div>
+            <div class="edit-card-body">
+                <form method="POST" action="/profile" id="profileForm">
+                    <input type="hidden" name="profile_pic_data" id="profilePicData" value="">
+
+                    <div class="form-grid">
+                        <div class="section-sep">Personal Information</div>
+
+                        <div class="field">
+                            <label>First Name</label>
+                            <div class="input-wrap"><span class="input-icon">✏️</span>
+                                <input type="text" name="first_name" placeholder="First name" value="{{ user.first_name }}">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Last Name</label>
+                            <div class="input-wrap"><span class="input-icon">✏️</span>
+                                <input type="text" name="last_name" placeholder="Last name" value="{{ user.last_name }}">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Email Address</label>
+                            <div class="input-wrap"><span class="input-icon">📧</span>
+                                <input type="email" name="email" placeholder="your@email.com" value="{{ user.email }}">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Phone Number</label>
+                            <div class="input-wrap"><span class="input-icon">📱</span>
+                                <input type="tel" name="phone" placeholder="+91 98765 43210" value="{{ user.phone }}">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Date of Birth</label>
+                            <div class="input-wrap"><span class="input-icon">🎂</span>
+                                <input type="date" name="dob" value="{{ user.dob }}" style="color-scheme:dark;">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Gender</label>
+                            <div class="input-wrap"><span class="input-icon">⚧</span>
+                                <select name="gender">
+                                    <option value="Not specified" {% if user.gender == 'Not specified' %}selected{% endif %}>Not specified</option>
+                                    <option value="Male"   {% if user.gender == 'Male'   %}selected{% endif %}>Male</option>
+                                    <option value="Female" {% if user.gender == 'Female' %}selected{% endif %}>Female</option>
+                                    <option value="Other"  {% if user.gender == 'Other'  %}selected{% endif %}>Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Blood Group</label>
+                            <div class="input-wrap"><span class="input-icon">🩸</span>
+                                <select name="blood_group">
+                                    <option value="">Select</option>
+                                    <option {% if user.blood_group == 'A+'  %}selected{% endif %}>A+</option>
+                                    <option {% if user.blood_group == 'A-'  %}selected{% endif %}>A-</option>
+                                    <option {% if user.blood_group == 'B+'  %}selected{% endif %}>B+</option>
+                                    <option {% if user.blood_group == 'B-'  %}selected{% endif %}>B-</option>
+                                    <option {% if user.blood_group == 'O+'  %}selected{% endif %}>O+</option>
+                                    <option {% if user.blood_group == 'O-'  %}selected{% endif %}>O-</option>
+                                    <option {% if user.blood_group == 'AB+' %}selected{% endif %}>AB+</option>
+                                    <option {% if user.blood_group == 'AB-' %}selected{% endif %}>AB-</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Height (cm)</label>
+                            <div class="input-wrap"><span class="input-icon">📏</span>
+                                <input type="number" name="height" placeholder="e.g. 170" value="{{ user.height }}">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Weight (kg)</label>
+                            <div class="input-wrap"><span class="input-icon">⚖️</span>
+                                <input type="number" name="weight" placeholder="e.g. 65" value="{{ user.weight }}">
+                            </div>
+                        </div>
+
+                        <div class="section-sep">Account (Read-only)</div>
+
+                        <div class="field">
+                            <label>Username</label>
+                            <div class="input-wrap"><span class="input-icon">👤</span>
+                                <input type="text" value="{{ session.user }}" readonly>
+                            </div>
+                            <span class="field-hint">Username cannot be changed</span>
+                        </div>
+                        <div class="field">
+                            <label>Account Status</label>
+                            <div class="input-wrap">
+                                <!-- FIX: 🔒 hataya, simple text icon use kiya — emoji overlap nahi karega -->
+                                <span class="input-icon" style="font-size:13px; opacity:0.4;">🔒</span>
+                                <input type="text" value="Active ✓" readonly style="color:var(--teal);">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:24px; display:flex; gap:12px; flex-wrap:wrap;">
+                        <button type="submit" class="save-btn">💾 Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div style="font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;">Health Tools</div>
+        <div class="activity-row">
+            <div class="activity-card">
+                <span class="activity-icon">💬</span>
+                <div class="activity-label">AI Chat</div>
+                <div class="activity-value">Ready</div>
+            </div>
+            <div class="activity-card">
+                <span class="activity-icon">📊</span>
+                <div class="activity-label">Health Index</div>
+                <div class="activity-value">Active</div>
+            </div>
+            <div class="activity-card">
+                <span class="activity-icon">🌸</span>
+                <div class="activity-label">Cycle Tracker</div>
+                <div class="activity-value">Active</div>
+            </div>
+        </div>
+
+        <a href="/logout" class="logout-btn">🚪 Sign Out of Account</a>
+    </div>
+</div>
+
+<script>
+let pendingPicData = "";
+
+function handleAvatarChange(input) {
+    if (!input.files || !input.files[0]) return;
+    const file = input.files[0];
+    if (!file.type.startsWith('image/')) { showPicStatus('⚠️ Please select an image file', 'error'); return; }
+    if (file.size > 2 * 1024 * 1024)    { showPicStatus('⚠️ Image must be under 2MB', 'error'); return; }
+
+    showPicStatus('Processing image...', '');
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            let w = img.width, h = img.height;
+            const MAX = 400;
+            if (w > MAX || h > MAX) {
+                if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+                else       { w = Math.round(w * MAX / h); h = MAX; }
+            }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const compressed = canvas.toDataURL('image/jpeg', 0.82);
+            updateAvatarUI(compressed);
+            pendingPicData = compressed;
+            document.getElementById('profilePicData').value = compressed;
+            showPicStatus('✅ Photo ready — click Save Changes to apply', 'success');
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function updateAvatarUI(src) {
+    const avatar = document.getElementById('avatarDisplay');
+    const initial = document.getElementById('avatarInitial');
+    if (initial) initial.remove();
+    let existImg = document.getElementById('avatarImg');
+    if (existImg) existImg.remove();
+    const img = document.createElement('img');
+    img.src = src; img.id = 'avatarImg'; img.alt = 'Profile';
+    avatar.insertBefore(img, avatar.firstChild);
+}
+
+function showPicStatus(msg, type) {
+    const el = document.getElementById('picStatus');
+    el.textContent = msg;
+    el.style.color = type === 'error' ? '#f87171' : type === 'success' ? 'var(--teal)' : 'var(--muted)';
+}
+</script>
+
+<script>
+(function(){
+    function getSidebar(){ return document.querySelector('.sidebar'); }
+    function getOverlay(){ return document.getElementById('sidebarOverlay'); }
+    function getBtn()    { return document.getElementById('hamburgerBtn'); }
+
+    window.toggleSidebar = function(){
+        var s=getSidebar(), o=getOverlay(), b=getBtn();
+        if(!s) return;
+        if(s.classList.contains('mobile-open')){
+            window.closeSidebar();
+        } else {
+            s.style.display = 'flex';
+            s.style.flexDirection = 'column';
+            setTimeout(function(){
+                s.classList.add('mobile-open');
+            }, 10);
+            if(o){ o.style.display='block'; setTimeout(function(){ o.classList.add('show'); }, 20); }
+            if(b) b.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+    };
+
+    window.closeSidebar = function(){
+        var s=getSidebar(), o=getOverlay(), b=getBtn();
+        if(s){
+            s.classList.remove('mobile-open');
+            setTimeout(function(){
+                if(!s.classList.contains('mobile-open')){
+                    s.style.display = '';
+                    s.style.flexDirection = '';
+                }
+            }, 350);
+        }
+        if(o){ o.classList.remove('show'); setTimeout(function(){ o.style.display='none'; }, 300); }
+        if(b) b.classList.remove('open');
+        document.body.style.overflow = '';
+    };
+
+    document.addEventListener('DOMContentLoaded', function(){
+        var o = getOverlay();
+        if(o) o.style.display = 'none';
+        var sb = getSidebar();
+        if(sb){
+            sb.addEventListener('click', function(e){
+                if(e.target.tagName === 'A') window.closeSidebar();
+            });
+        }
+    });
+
+    document.addEventListener('keydown', function(e){
+        if(e.key === 'Escape') window.closeSidebar();
+    });
+})();
+</script>
+
+</body>
+</html>

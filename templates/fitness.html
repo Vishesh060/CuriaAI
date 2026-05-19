@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <title>Fitness Planner — Smart Health</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --teal: #0fcfb0;
+            --teal-dim: rgba(15,207,176,0.12);
+            --green: #22c55e;
+            --green-dim: rgba(34,197,94,0.12);
+            --orange: #f97316;
+            --orange-dim: rgba(249,115,22,0.12);
+            --blue: #3b82f6;
+            --purple: #a855f7;
+            --purple-dim: rgba(168,85,247,0.12);
+            --cyan: #06b6d4;
+            --cyan-dim: rgba(6,182,212,0.12);
+            --amber: #fbbf24;
+            --red: #f87171;
+            --bg: #080f1a;
+            --card: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08);
+            --text: #e8f0fe;
+            --muted: rgba(232,240,254,0.45);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); font-family: 'Sora', sans-serif; color: var(--text); display: flex; min-height: 100vh; }
+
+        /* ── SIDEBAR ── */
+        .sidebar { width: 210px; height: 100vh; background: rgba(8,15,26,0.98); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 100; }
+        .sidebar-logo { font-family: 'DM Serif Display', serif; font-size: 17px; color: var(--teal); padding: 28px 24px 24px; border-bottom: 1px solid var(--border); }
+        .sidebar-logo span { display: block; font-family: 'Sora', sans-serif; font-size: 10px; font-weight: 300; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 3px; }
+        .sidebar-nav { flex: 1; display: flex; flex-direction: column; padding: 16px 0; gap: 2px; overflow-y: auto; }
+        .nav-section { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(232,240,254,0.2); padding: 12px 24px 6px; }
+        .sidebar a { display: flex; align-items: center; gap: 10px; padding: 11px 24px; color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 400; border-left: 2px solid transparent; transition: all 0.25s ease; }
+        .sidebar a:hover { color: var(--text); background: rgba(15,207,176,0.06); border-left-color: var(--teal); }
+        .sidebar a.active { color: var(--green); background: var(--green-dim); border-left-color: var(--green); font-weight: 600; }
+
+        /* ── MAIN ── */
+        .main { margin-left: 210px; flex: 1; min-height: 100vh; background: radial-gradient(ellipse at 80% 5%, rgba(34,197,94,0.07) 0%, transparent 50%), radial-gradient(ellipse at 5% 85%, rgba(249,115,22,0.05) 0%, transparent 50%); }
+        .topbar { padding: 18px 40px; border-bottom: 1px solid var(--border); background: rgba(8,15,26,0.7); backdrop-filter: blur(16px); position: sticky; top: 0; z-index: 50; }
+        .topbar h2 { font-size: 15px; font-weight: 600; color: var(--text); }
+        .topbar p  { font-size: 12px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+        .wrap { padding: 40px 40px 80px; }
+
+        /* ── HERO ── */
+        .hero { margin-bottom: 32px; animation: fadeUp 0.6s ease both; }
+        .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--green); background: var(--green-dim); border: 1px solid rgba(34,197,94,0.2); border-radius: 20px; padding: 5px 14px; margin-bottom: 18px; }
+        .hero h1 { font-family: 'DM Serif Display', serif; font-size: clamp(28px, 3.5vw, 44px); font-weight: 400; line-height: 1.2; background: linear-gradient(135deg, #e8f0fe 0%, #22c55e 50%, #0fcfb0 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 10px; }
+        .hero p { font-size: 15px; color: var(--muted); font-weight: 300; max-width: 520px; line-height: 1.7; }
+
+        /* ── TABS ── */
+        .tabs { display: flex; gap: 8px; margin-bottom: 28px; flex-wrap: wrap; animation: fadeUp 0.6s 0.05s ease both; }
+        .tab-btn { padding: 10px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; font-weight: 600; font-family: 'Sora', sans-serif; cursor: pointer; transition: all 0.25s; }
+        .tab-btn:hover { border-color: rgba(34,197,94,0.3); color: var(--text); }
+        .tab-btn.active             { background: var(--green-dim);  border-color: rgba(34,197,94,0.4);   color: var(--green); }
+        .tab-btn.tab-gym.active     { background: var(--orange-dim); border-color: rgba(249,115,22,0.4);  color: var(--orange); }
+        .tab-btn.tab-cali.active    { background: var(--purple-dim); border-color: rgba(168,85,247,0.4);  color: var(--purple); }
+        .tab-btn.tab-debloat.active { background: var(--cyan-dim);   border-color: rgba(6,182,212,0.4);   color: var(--cyan); }
+        .tab-btn.tab-scanner.active { background: rgba(251,191,36,0.12); border-color: rgba(251,191,36,0.4); color: var(--amber); }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeUp 0.4s ease both; }
+
+        /* ── MAIN GRID — KEY FIX ── */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 24px;
+            align-items: start;   /* both cards start from top */
+        }
+
+        /* ── FORM CARD ── */
+        .form-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; animation: fadeUp 0.6s 0.1s ease both; position: relative; }
+        .form-card::before { content: ''; position: absolute; top: 0; left: 15%; right: 15%; height: 1px; background: linear-gradient(90deg, transparent, rgba(34,197,94,0.5), transparent); }
+        .form-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+        .form-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--green-dim); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .form-header h3 { font-size: 14px; font-weight: 600; }
+        .form-header p  { font-size: 11px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+        .form-body { padding: 24px; }
+        form { display: flex; flex-direction: column; gap: 14px; }
+        .field { display: flex; flex-direction: column; gap: 7px; }
+        .field label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+        .field input, .field select { padding: 12px 14px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 14px; font-family: 'Sora', sans-serif; outline: none; transition: all 0.3s ease; width: 100%; appearance: none; }
+        .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2322c55e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-color: rgba(255,255,255,0.05); padding-right: 36px; cursor: pointer; }
+        .field select option { background: #0d1a2e; color: var(--text); }
+        .field input:focus, .field select:focus { border-color: rgba(34,197,94,0.5); background-color: rgba(34,197,94,0.05); box-shadow: 0 0 0 3px rgba(34,197,94,0.1); transform: translateY(-1px); }
+        .field input::placeholder { color: rgba(232,240,254,0.2); }
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* ── BUTTONS ── */
+        .submit-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, #22c55e, #0fcfb0); border: none; border-radius: 10px; color: #080f1a; font-size: 14px; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 18px rgba(34,197,94,0.25); position: relative; overflow: hidden; margin-top: 4px; }
+        .submit-btn::after, .btn-green::after, .btn-orange::after { content: ''; position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent); transform: skewX(-20deg); animation: shimmer 2.5s infinite; }
+        @keyframes shimmer { 0%{left:-100%} 60%,100%{left:150%} }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(34,197,94,0.35); }
+        .btn-green { width: 100%; padding: 13px; background: linear-gradient(135deg, #22c55e, #0fcfb0); border: none; border-radius: 10px; color: #080f1a; font-size: 14px; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 18px rgba(34,197,94,0.25); position: relative; overflow: hidden; }
+        .btn-green:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(34,197,94,0.35); }
+        .btn-orange { width: 100%; padding: 13px; background: linear-gradient(135deg, #f97316, #fbbf24); border: none; border-radius: 10px; color: #080f1a; font-size: 14px; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 18px rgba(249,115,22,0.2); position: relative; overflow: hidden; }
+        .btn-orange:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(249,115,22,0.3); }
+        .btn-teal { width: 100%; padding: 13px; background: linear-gradient(135deg, #0fcfb0, #3b82f6); border: none; border-radius: 10px; color: #080f1a; font-size: 14px; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 18px rgba(15,207,176,0.2); }
+        .btn-teal:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(15,207,176,0.3); }
+
+        /* ── RESULT CARD — KEY FIX ── */
+        .result-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            animation: fadeUp 0.6s 0.2s ease both;
+            /* Removed any min-height that was causing the gap */
+        }
+        .result-header { padding: 18px 24px; border-bottom: 1px solid var(--border); }
+        .result-header h3 { font-size: 14px; font-weight: 600; }
+        .result-header p  { font-size: 11px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+        .result-body { padding: 24px; }
+
+        /* ── EMPTY STATE — KEY FIX: compact padding ── */
+        .empty-state {
+            text-align: center;
+            padding: 32px 24px;   /* was 60px — reduced to remove gap */
+            color: var(--muted);
+        }
+        .empty-state .big-icon { font-size: 44px; display: block; margin-bottom: 12px; opacity: 0.35; }
+        .empty-state h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 7px; }
+        .empty-state p  { font-size: 13px; font-weight: 300; line-height: 1.7; }
+
+        .plan-output { font-size: 14px; line-height: 1.85; color: var(--text); font-weight: 300; white-space: pre-wrap; }
+        .summary-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+        .summary-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); border-radius: 20px; font-size: 12px; color: var(--green); font-weight: 600; }
+        .loading-wrap { display: none; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; gap: 16px; }
+        .loading-wrap.show { display: flex; }
+        .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-wrap p { font-size: 13px; color: var(--muted); font-weight: 300; }
+        .hidden { display: none !important; }
+
+        /* ── CALORIE CARD ── */
+        .cal-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; position: relative; animation: fadeUp 0.6s 0.1s ease both; }
+        .cal-card::before { content: ''; position: absolute; top: 0; left: 15%; right: 15%; height: 1px; background: linear-gradient(90deg, transparent, rgba(34,197,94,0.5), transparent); }
+        .card-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+        .card-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--green-dim); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .card-header h3 { font-size: 14px; font-weight: 600; }
+        .card-header p  { font-size: 11px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+        .card-body { padding: 24px; }
+        .cal-result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 20px; }
+        .cal-chip { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; transition: border-color 0.25s; }
+        .cal-chip:hover { border-color: rgba(34,197,94,0.25); }
+        .cal-chip-label { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+        .cal-chip-value { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--green); line-height: 1; }
+        .cal-chip-unit  { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 300; }
+        .cal-chip.highlight { grid-column: span 2; background: rgba(34,197,94,0.06); border-color: rgba(34,197,94,0.2); }
+        .cal-chip.highlight .cal-chip-value { font-size: 38px; color: var(--teal); }
+        .macro-bar-wrap { margin-top: 20px; }
+        .macro-label { font-size: 11px; color: var(--muted); font-weight: 300; margin-bottom: 6px; display: flex; justify-content: space-between; }
+        .macro-track { height: 6px; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+        .macro-fill  { height: 100%; border-radius: 6px; width: 0; transition: width 1s cubic-bezier(0.34,1.56,0.64,1); }
+
+        /* ── GYM TAB ── */
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 900px; }
+        .option-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 32px 28px; position: relative; overflow: hidden; animation: fadeUp 0.6s ease both; }
+        .option-card.c1 { animation-delay: 0.1s; }
+        .option-card.c2 { animation-delay: 0.2s; }
+        .option-card.c1::before { content: ''; position: absolute; top: 0; left: 15%; right: 15%; height: 1px; background: linear-gradient(90deg, transparent, rgba(249,115,22,0.4), transparent); }
+        .option-card.c2::before { content: ''; position: absolute; top: 0; left: 15%; right: 15%; height: 1px; background: linear-gradient(90deg, transparent, rgba(15,207,176,0.4), transparent); }
+        .option-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 18px; }
+        .c1 .option-icon { background: var(--orange-dim); }
+        .c2 .option-icon { background: var(--teal-dim); }
+        .option-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+        .option-card p  { font-size: 13px; color: var(--muted); font-weight: 300; line-height: 1.6; margin-bottom: 22px; }
+        .location-form { display: none; flex-direction: column; gap: 12px; margin-top: 16px; }
+        .location-form.show { display: flex; }
+        .field-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+        .styled-select { width: 100%; padding: 12px 14px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 14px; font-family: 'Sora', sans-serif; outline: none; cursor: pointer; transition: border-color 0.3s; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23f97316' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+        .styled-select:focus { border-color: rgba(249,115,22,0.5); box-shadow: 0 0 0 3px rgba(249,115,22,0.1); }
+        .styled-select option { background: #0d1a2e; color: var(--text); }
+        .status-msg { font-size: 13px; color: var(--muted); font-weight: 300; min-height: 18px; }
+        .status-msg.success { color: var(--teal); }
+        .status-msg.error   { color: #f87171; }
+        .info-strip { display: flex; gap: 14px; margin-top: 28px; max-width: 900px; }
+        .info-item { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+        .info-item span { font-size: 20px; }
+        .info-item div  { font-size: 13px; color: var(--muted); font-weight: 300; line-height: 1.5; }
+        .info-item strong { color: var(--text); font-weight: 600; display: block; font-size: 13px; }
+
+        /* ── CALISTHENICS ── */
+        .cali-header { margin-bottom: 20px; }
+        .level-tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+        .level-tab { padding: 8px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; font-weight: 600; font-family: 'Sora', sans-serif; cursor: pointer; transition: all 0.25s; }
+        .level-tab:hover { border-color: rgba(168,85,247,0.3); color: var(--purple); }
+        .level-tab.active { background: var(--purple-dim); border-color: rgba(168,85,247,0.4); color: var(--purple); }
+        .cali-level { display: none; }
+        .cali-level.active { display: block; animation: fadeUp 0.4s ease both; }
+        .exercise-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+        .exercise-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; transition: transform 0.25s, border-color 0.25s; position: relative; overflow: hidden; }
+        .exercise-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(168,85,247,0.5), transparent); opacity: 0; transition: opacity 0.3s; }
+        .exercise-card:hover { transform: translateY(-4px); border-color: rgba(168,85,247,0.25); }
+        .exercise-card:hover::before { opacity: 1; }
+        .ex-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .ex-emoji { width: 44px; height: 44px; border-radius: 12px; background: var(--purple-dim); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .ex-name  { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+        .ex-muscle { font-size: 11px; color: var(--purple); font-weight: 600; }
+        .ex-details { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .ex-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(168,85,247,0.2); }
+        .ex-badge.sets  { background: rgba(34,197,94,0.08); color: var(--green); border-color: rgba(34,197,94,0.2); }
+        .ex-badge.nokit { background: rgba(15,207,176,0.08); color: var(--teal); border-color: rgba(15,207,176,0.2); }
+        .ex-desc { font-size: 12px; color: var(--muted); font-weight: 300; line-height: 1.6; }
+
+        /* ── DEBLOATING ── */
+        .routine-tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+        .routine-tab { padding: 8px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; font-weight: 600; font-family: 'Sora', sans-serif; cursor: pointer; transition: all 0.25s; }
+        .routine-tab:hover { border-color: rgba(6,182,212,0.3); color: var(--cyan); }
+        .routine-tab.active { background: var(--cyan-dim); border-color: rgba(6,182,212,0.4); color: var(--cyan); }
+        .routine-panel { display: none; }
+        .routine-panel.active { display: block; animation: fadeUp 0.4s ease both; }
+        .debloat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .pose-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; transition: transform 0.25s, border-color 0.25s; position: relative; overflow: hidden; }
+        .pose-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(6,182,212,0.5), transparent); opacity: 0; transition: opacity 0.3s; }
+        .pose-card:hover { transform: translateY(-4px); border-color: rgba(6,182,212,0.25); }
+        .pose-card:hover::before { opacity: 1; }
+        .pose-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .pose-emoji { width: 44px; height: 44px; border-radius: 12px; background: var(--cyan-dim); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .pose-name  { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+        .pose-dur   { font-size: 11px; color: var(--cyan); font-weight: 600; }
+        .pose-desc  { font-size: 12px; color: var(--muted); font-weight: 300; line-height: 1.6; margin-bottom: 10px; }
+        .pose-benefit { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(6,182,212,0.2); }
+        .food-section { margin-top: 8px; }
+        .food-section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+        .food-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 20px; }
+        .food-chip { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.02); }
+        .food-chip.good { border-color: rgba(15,207,176,0.2); }
+        .food-chip.bad  { border-color: rgba(248,113,113,0.2); }
+        .food-chip .f-emoji { font-size: 18px; }
+        .food-chip .f-name  { font-size: 12px; font-weight: 600; color: var(--text); display: block; }
+        .food-chip .f-why   { font-size: 10px; color: var(--muted); font-weight: 300; }
+
+        /* ── FOOD SCANNER ── */
+        .scanner-wrap { max-width: 900px; }
+        .scanner-search-card { background: var(--card); border: 1px solid rgba(251,191,36,0.2); border-radius: 20px; padding: 28px; margin-bottom: 24px; position: relative; overflow: hidden; animation: fadeUp 0.5s ease both; }
+        .scanner-search-card::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%; height: 1px; background: linear-gradient(90deg, transparent, rgba(251,191,36,0.5), transparent); }
+        .scanner-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+        .scanner-sub   { font-size: 12px; color: var(--muted); font-weight: 300; margin-bottom: 20px; line-height: 1.5; }
+        .search-row { display: flex; gap: 10px; align-items: stretch; }
+        .food-search-input { flex: 1; padding: 14px 18px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 14px; font-family: 'Sora', sans-serif; outline: none; transition: all 0.3s; }
+        .food-search-input:focus { border-color: rgba(251,191,36,0.5); background: rgba(251,191,36,0.04); box-shadow: 0 0 0 3px rgba(251,191,36,0.1); }
+        .food-search-input::placeholder { color: rgba(232,240,254,0.2); }
+        .scan-btn { padding: 14px 24px; background: linear-gradient(135deg, #fbbf24, #f97316); border: none; border-radius: 12px; color: #080f1a; font-size: 14px; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 18px rgba(251,191,36,0.25); position: relative; overflow: hidden; white-space: nowrap; }
+        .scan-btn::after { content: ''; position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent); transform: skewX(-20deg); animation: shimmer 2.5s infinite; }
+        .scan-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(251,191,36,0.4); }
+        .quick-foods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+        .quick-food-chip { padding: 6px 14px; border-radius: 20px; background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.18); color: var(--amber); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'Sora', sans-serif; }
+        .quick-food-chip:hover { background: rgba(251,191,36,0.14); border-color: rgba(251,191,36,0.4); transform: translateY(-1px); }
+        .scanner-result { display: none; animation: fadeUp 0.5s ease both; }
+        .scanner-result.show { display: block; }
+        .food-result-hero { background: linear-gradient(135deg, rgba(251,191,36,0.08), rgba(249,115,22,0.06)); border: 1px solid rgba(251,191,36,0.2); border-radius: 18px; padding: 24px; margin-bottom: 18px; display: flex; align-items: center; gap: 20px; position: relative; overflow: hidden; }
+        .food-result-hero::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #fbbf24, #f97316, transparent); }
+        .food-emoji-big { font-size: 52px; flex-shrink: 0; }
+        .food-result-info h3 { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; margin-bottom: 4px; }
+        .food-result-info .serving { font-size: 12px; color: var(--muted); font-weight: 300; margin-bottom: 12px; }
+        .health-score-wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .score-ring { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; border: 3px solid; flex-shrink: 0; }
+        .score-ring.excellent { border-color: var(--green); background: rgba(34,197,94,0.08); }
+        .score-ring.good      { border-color: var(--teal);  background: rgba(15,207,176,0.08); }
+        .score-ring.moderate  { border-color: var(--amber); background: rgba(251,191,36,0.08); }
+        .score-ring.poor      { border-color: var(--red);   background: rgba(248,113,113,0.08); }
+        .score-num   { font-family: 'DM Serif Display', serif; font-size: 20px; font-weight: 700; line-height: 1; }
+        .score-label { font-size: 8px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 1px; color: var(--muted); }
+        .score-info .score-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+        .score-info .score-desc  { font-size: 12px; color: var(--muted); font-weight: 300; line-height: 1.5; max-width: 260px; }
+        .macro-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+        .macro-chip { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; text-align: center; transition: border-color 0.25s; }
+        .macro-chip:hover { border-color: rgba(251,191,36,0.25); }
+        .macro-chip .mc-label { font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+        .macro-chip .mc-val   { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--amber); line-height: 1; }
+        .macro-chip .mc-unit  { font-size: 10px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+        .macro-chip.cal-chip-big { grid-column: span 2; background: rgba(251,191,36,0.06); border-color: rgba(251,191,36,0.2); }
+        .macro-chip.cal-chip-big .mc-val { font-size: 32px; color: var(--orange); }
+        .flags-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .flag-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .flag-chip.good { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+        .flag-chip.warn { background: rgba(251,191,36,0.1); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+        .flag-chip.bad  { background: rgba(248,113,113,0.1); color: var(--red);   border: 1px solid rgba(248,113,113,0.2); }
+        .alternatives-section { margin-bottom: 18px; }
+        .alt-title { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+        .alt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+        .alt-card { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 10px; }
+        .alt-card:hover { border-color: rgba(15,207,176,0.3); background: rgba(15,207,176,0.04); transform: translateY(-2px); }
+        .alt-card .alt-emoji { font-size: 22px; flex-shrink: 0; }
+        .alt-card .alt-name  { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+        .alt-card .alt-cal   { font-size: 11px; color: var(--teal); font-weight: 600; }
+        .alt-card .alt-why   { font-size: 10px; color: var(--muted); font-weight: 300; }
+        .tips-section { background: rgba(15,207,176,0.04); border: 1px solid rgba(15,207,176,0.12); border-radius: 14px; padding: 16px 18px; }
+        .tips-title  { font-size: 12px; font-weight: 700; color: var(--teal); margin-bottom: 10px; }
+        .tip-item    { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--muted); font-weight: 300; line-height: 1.55; }
+        .tip-item:last-child { margin-bottom: 0; }
+        .tip-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); margin-top: 6px; flex-shrink: 0; }
+        .scanner-loading { display: none; text-align: center; padding: 48px 24px; color: var(--muted); }
+        .scanner-loading.show { display: block; }
+        .scan-spin { display: inline-block; width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--amber); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px; }
+        .scanner-loading p { font-size: 13px; font-weight: 300; }
+
+        /* ── STAT ROW ── */
+        .stat-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 24px; animation: fadeUp 0.6s 0.3s ease both; }
+        .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; text-align: center; transition: transform 0.25s, border-color 0.25s; }
+        .stat-card:hover { transform: translateY(-3px); border-color: rgba(34,197,94,0.25); }
+        .stat-icon  { font-size: 24px; margin-bottom: 10px; display: block; }
+        .stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+        .stat-value { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--green); }
+        .stat-sub   { font-size: 11px; color: var(--muted); font-weight: 300; margin-top: 3px; }
+        .disclaimer { margin-top: 24px; padding: 14px 18px; background: rgba(251,191,36,0.05); border: 1px solid rgba(251,191,36,0.15); border-radius: 10px; font-size: 12px; color: rgba(251,191,36,0.6); font-weight: 300; line-height: 1.6; animation: fadeUp 0.6s 0.4s ease both; }
+
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <!-- MOBILE-HAMBURGER-START -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+    </button>
+    <!-- MOBILE-HAMBURGER-END -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open Menu">
+  <span></span><span></span><span></span>
+</button>
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar">
+    <div class="sidebar-logo">
+        ⚕ Curia
+        <span>Smart Health Assist</span>
+    </div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="/dashboard">🏠 Dashboard</a>
+        <a href="/chat">💬 AI Chat</a>
+        <div class="nav-section">Community</div>
+        <a href="/community">🌐 Community</a>
+        <div class="nav-section">Tools</div>
+        <a href="/bmi">📊 Smart Health Index</a>
+        <a href="/menstrual">🌸 Menstrual Tracker</a>
+        <a href="/fitness" class="active">💪 Fitness Planner</a>
+        <a href="/drug">💊 Drug Info Assistant</a>
+        <a href="/disease">🦠 Disease Library</a>
+        <a href="/health-risk">❤️ Health Risk Predictor</a>
+        <a href="/nearby">🗺️ Nearby Services</a>
+        <div class="nav-section">Account</div>
+        <a href="/profile">👤 Profile</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/logout">🚪 Logout</a>
+    </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main">
+    <div class="topbar">
+        <h2>Fitness Planner</h2>
+        <p>AI diet plan · Calorie calculator · Food scanner · Calisthenics · Debloating · Nearby gyms</p>
+    </div>
+
+    <div class="wrap">
+        <div class="hero">
+            <div class="eyebrow">💪 AI Fitness Coach</div>
+            <h1>Your Personal Fitness Hub</h1>
+            <p>Get an AI diet plan, scan any food for calories & health score, train with calisthenics, debloat, and find gyms near you.</p>
+        </div>
+
+        <!-- ── TABS ── -->
+        <div class="tabs">
+            <button class="tab-btn active"          onclick="switchTab('fitness',this)">🤖 AI Fitness Plan</button>
+            <button class="tab-btn"                 onclick="switchTab('calories',this)">🔥 Calorie Calculator</button>
+            <button class="tab-btn tab-scanner"     onclick="switchTab('scanner',this)">🍽️ Food Scanner</button>
+            <button class="tab-btn tab-cali"        onclick="switchTab('cali',this)">💪 Calisthenics</button>
+            <button class="tab-btn tab-debloat"     onclick="switchTab('debloat',this)">🌿 Debloating</button>
+            <button class="tab-btn tab-gym"         onclick="switchTab('gyms',this)">🏋️ Nearby Gyms</button>
+        </div>
+
+        <!-- ══ TAB 1 — AI FITNESS ══ -->
+        <div class="tab-panel active" id="tab-fitness">
+            <div class="main-grid">
+                <!-- LEFT: Form -->
+                <div class="form-card">
+                    <div class="form-header">
+                        <div class="form-icon">📋</div>
+                        <div><h3>Your Details</h3><p>Fill in your info to get a personalised plan</p></div>
+                    </div>
+                    <div class="form-body">
+                        <form method="POST" action="/fitness" onsubmit="showLoading()">
+                            <div class="field-row">
+                                <div class="field"><label>Age</label><input type="number" name="age" placeholder="e.g. 22" min="10" max="100" value="{{ result.age }}" required></div>
+                                <div class="field"><label>Gender</label><select name="gender" required><option value="" disabled {% if not result.gender %}selected{% endif %}>Select</option><option value="Male" {% if result.gender=='Male' %}selected{% endif %}>Male</option><option value="Female" {% if result.gender=='Female' %}selected{% endif %}>Female</option><option value="Other" {% if result.gender=='Other' %}selected{% endif %}>Other</option></select></div>
+                            </div>
+                            <div class="field-row">
+                                <div class="field"><label>Weight (kg)</label><input type="number" name="weight" placeholder="e.g. 70" value="{{ result.weight }}" required></div>
+                                <div class="field"><label>Height (cm)</label><input type="number" name="height" placeholder="e.g. 170" value="{{ result.height }}" required></div>
+                            </div>
+                            <div class="field"><label>Fitness Goal</label><select name="goal" required><option value="" disabled {% if not result.goal %}selected{% endif %}>Choose your goal</option><option value="Lose Weight" {% if result.goal=='Lose Weight' %}selected{% endif %}>🔥 Lose Weight</option><option value="Build Muscle" {% if result.goal=='Build Muscle' %}selected{% endif %}>💪 Build Muscle</option><option value="Stay Fit" {% if result.goal=='Stay Fit' %}selected{% endif %}>⚡ Stay Fit</option><option value="Improve Stamina" {% if result.goal=='Improve Stamina' %}selected{% endif %}>🏃 Improve Stamina</option><option value="Gain Weight" {% if result.goal=='Gain Weight' %}selected{% endif %}>📈 Gain Weight</option><option value="Improve Flexibility" {% if result.goal=='Improve Flexibility' %}selected{% endif %}>🧘 Improve Flexibility</option></select></div>
+                            <div class="field"><label>Activity Level</label><select name="activity" required><option value="" disabled {% if not result.activity %}selected{% endif %}>Choose activity level</option><option value="Sedentary (no exercise)" {% if result.activity=='Sedentary (no exercise)' %}selected{% endif %}>😴 Sedentary</option><option value="Lightly Active (1-3 days/week)" {% if result.activity=='Lightly Active (1-3 days/week)' %}selected{% endif %}>🚶 Lightly Active</option><option value="Moderately Active (3-5 days/week)" {% if result.activity=='Moderately Active (3-5 days/week)' %}selected{% endif %}>🏋️ Moderately Active</option><option value="Very Active (6-7 days/week)" {% if result.activity=='Very Active (6-7 days/week)' %}selected{% endif %}>🔥 Very Active</option><option value="Athlete level" {% if result.activity=='Athlete level' %}selected{% endif %}>🏅 Athlete</option></select></div>
+                            <div class="field"><label>Diet Preference</label><select name="diet_pref" required><option value="" disabled {% if not result.diet_pref %}selected{% endif %}>Choose diet type</option><option value="Vegetarian" {% if result.diet_pref=='Vegetarian' %}selected{% endif %}>🥦 Vegetarian</option><option value="Non-Vegetarian" {% if result.diet_pref=='Non-Vegetarian' %}selected{% endif %}>🍗 Non-Vegetarian</option><option value="Vegan" {% if result.diet_pref=='Vegan' %}selected{% endif %}>🌱 Vegan</option><option value="Keto" {% if result.diet_pref=='Keto' %}selected{% endif %}>🥑 Keto</option><option value="Any" {% if result.diet_pref=='Any' %}selected{% endif %}>🍽️ No Preference</option></select></div>
+                            <button type="submit" class="submit-btn">🤖 Generate My Plan →</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Result -->
+                <div class="result-card">
+                    <div class="result-header">
+                        <h3>Your Personalised Plan</h3>
+                        <p>AI-generated diet, exercise and weekly schedule</p>
+                    </div>
+                    <div class="loading-wrap" id="loadingWrap">
+                        <div class="spinner"></div>
+                        <p>Generating your personalised fitness plan...</p>
+                    </div>
+                    <div class="result-body" id="resultBody">
+                        <div class="empty-state" id="emptyState">
+                            <span class="big-icon">💪</span>
+                            <h3>Ready to get fit?</h3>
+                            <p>Fill in your details and click Generate to receive your complete AI personalised fitness plan.</p>
+                        </div>
+                        <div id="planOutput" class="hidden">
+                            <div class="summary-row">
+                                <span class="summary-badge">🎯 {{ result.goal }}</span>
+                                <span class="summary-badge">⚖️ {{ result.weight }} kg</span>
+                                <span class="summary-badge">📏 {{ result.height }} cm</span>
+                                <span class="summary-badge">🏃 {{ result.activity }}</span>
+                                <span class="summary-badge">🥗 {{ result.diet_pref }}</span>
+                            </div>
+                            <div class="plan-output" id="planText">{{ result.diet_plan }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ TAB 2 — CALORIES ══ -->
+        <div class="tab-panel" id="tab-calories">
+            <div class="main-grid">
+                <div class="cal-card">
+                    <div class="card-header"><div class="card-icon">🔥</div><div><h3>Calorie Calculator</h3><p>Know your daily calorie need</p></div></div>
+                    <div class="card-body">
+                        <div class="field-row"><div class="field"><label>Age</label><input type="number" id="c_age" placeholder="e.g. 25" min="10" max="100"></div><div class="field"><label>Gender</label><select id="c_gender"><option value="" disabled selected>Select</option><option value="male">Male</option><option value="female">Female</option></select></div></div>
+                        <div class="field-row" style="margin-top:14px;"><div class="field"><label>Weight (kg)</label><input type="number" id="c_weight" placeholder="e.g. 70"></div><div class="field"><label>Height (cm)</label><input type="number" id="c_height" placeholder="e.g. 170"></div></div>
+                        <div class="field" style="margin-top:14px;"><label>Activity Level</label><select id="c_activity"><option value="" disabled selected>Choose level</option><option value="1.2">😴 Sedentary</option><option value="1.375">🚶 Lightly Active</option><option value="1.55">🏋️ Moderately Active</option><option value="1.725">🔥 Very Active</option><option value="1.9">🏅 Athlete</option></select></div>
+                        <div class="field" style="margin-top:14px;"><label>Your Goal</label><select id="c_goal"><option value="" disabled selected>Choose goal</option><option value="lose">🔥 Lose Weight</option><option value="maintain">⚡ Maintain Weight</option><option value="gain">📈 Gain Weight / Muscle</option></select></div>
+                        <button class="btn-green" onclick="calculateCalories()" style="margin-top:14px;">🔥 Calculate Calories →</button>
+                    </div>
+                </div>
+                <div class="result-card">
+                    <div class="result-header"><h3>Your Daily Calorie Plan</h3><p>Based on your BMR and activity level</p></div>
+                    <div class="result-body">
+                        <div class="empty-state" id="calEmptyState"><span class="big-icon">🔥</span><h3>Enter your details</h3><p>Fill in the form and click Calculate to see your personalised daily calorie breakdown.</p></div>
+                        <div id="calOutput" class="hidden">
+                            <div class="cal-result-grid">
+                                <div class="cal-chip highlight"><div class="cal-chip-label">Daily Calorie Target</div><div class="cal-chip-value" id="calTarget">—</div><div class="cal-chip-unit">kcal / day</div></div>
+                                <div class="cal-chip"><div class="cal-chip-label">BMR (Base)</div><div class="cal-chip-value" id="calBMR" style="font-size:22px">—</div><div class="cal-chip-unit">kcal</div></div>
+                                <div class="cal-chip"><div class="cal-chip-label">Maintenance</div><div class="cal-chip-value" id="calMaintain" style="font-size:22px">—</div><div class="cal-chip-unit">kcal</div></div>
+                                <div class="cal-chip"><div class="cal-chip-label">Protein</div><div class="cal-chip-value" id="calProtein" style="font-size:22px">—</div><div class="cal-chip-unit">g / day</div></div>
+                                <div class="cal-chip"><div class="cal-chip-label">Carbs</div><div class="cal-chip-value" id="calCarbs" style="font-size:22px">—</div><div class="cal-chip-unit">g / day</div></div>
+                                <div class="cal-chip"><div class="cal-chip-label">Fat</div><div class="cal-chip-value" id="calFat" style="font-size:22px">—</div><div class="cal-chip-unit">g / day</div></div>
+                                <div class="cal-chip"><div class="cal-chip-label">Water Intake</div><div class="cal-chip-value" id="calWater" style="font-size:22px">—</div><div class="cal-chip-unit">litres / day</div></div>
+                                <div class="cal-chip"><div class="cal-chip-label">Goal</div><div class="cal-chip-value" id="calGoalLabel" style="font-size:15px;margin-top:8px">—</div><div class="cal-chip-unit"></div></div>
+                            </div>
+                            <div class="macro-bar-wrap">
+                                <div class="macro-label"><span>Protein</span><span id="pPct">—</span></div><div class="macro-track"><div class="macro-fill" id="pBar" style="background:#0fcfb0"></div></div>
+                                <div class="macro-label"><span>Carbs</span><span id="cPct">—</span></div><div class="macro-track"><div class="macro-fill" id="cBar" style="background:#3b82f6"></div></div>
+                                <div class="macro-label"><span>Fat</span><span id="fPct">—</span></div><div class="macro-track"><div class="macro-fill" id="fBar" style="background:#f97316"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ TAB 3 — FOOD SCANNER ══ -->
+        <div class="tab-panel" id="tab-scanner">
+            <div class="scanner-wrap">
+                <div class="scanner-search-card">
+                    <div class="scanner-title">🍽️ Food Scanner</div>
+                    <div class="scanner-sub">Type any food to instantly see its calories, health score, macros, ingredient flags and healthier alternatives.</div>
+                    <div class="search-row">
+                        <input type="text" class="food-search-input" id="foodInput" placeholder="e.g. Biryani, Samosa, Pizza, Apple, Dal Rice..." onkeydown="if(event.key==='Enter') scanFood()">
+                        <button class="scan-btn" onclick="scanFood()">🔍 Scan Food</button>
+                    </div>
+                    <div class="quick-foods">
+                        <span class="quick-food-chip" onclick="quickScan('Biryani')">🍚 Biryani</span>
+                        <span class="quick-food-chip" onclick="quickScan('Samosa')">🥟 Samosa</span>
+                        <span class="quick-food-chip" onclick="quickScan('Dal Rice')">🍛 Dal Rice</span>
+                        <span class="quick-food-chip" onclick="quickScan('Butter Chicken')">🍗 Butter Chicken</span>
+                        <span class="quick-food-chip" onclick="quickScan('Pizza')">🍕 Pizza</span>
+                        <span class="quick-food-chip" onclick="quickScan('Burger')">🍔 Burger</span>
+                        <span class="quick-food-chip" onclick="quickScan('Idli')">🫓 Idli</span>
+                        <span class="quick-food-chip" onclick="quickScan('Banana')">🍌 Banana</span>
+                        <span class="quick-food-chip" onclick="quickScan('Paneer')">🧀 Paneer</span>
+                        <span class="quick-food-chip" onclick="quickScan('Chai')">☕ Chai</span>
+                        <span class="quick-food-chip" onclick="quickScan('Oats')">🥣 Oats</span>
+                        <span class="quick-food-chip" onclick="quickScan('Dosa')">🫔 Dosa</span>
+                    </div>
+                </div>
+                <div class="scanner-loading" id="scannerLoading"><div class="scan-spin"></div><p>Scanning food nutrition data...</p></div>
+                <div class="scanner-result" id="scannerResult">
+                    <div class="food-result-hero">
+                        <div class="food-emoji-big" id="foodEmoji">🍽️</div>
+                        <div class="food-result-info" style="flex:1">
+                            <h3 id="foodName">—</h3>
+                            <div class="serving" id="foodServing">Per 100g / standard serving</div>
+                            <div class="health-score-wrap">
+                                <div class="score-ring" id="scoreRing"><span class="score-num" id="scoreNum">—</span><span class="score-label">Score</span></div>
+                                <div class="score-info"><div class="score-title" id="scoreTitle">—</div><div class="score-desc" id="scoreDesc">—</div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="macro-chips">
+                        <div class="macro-chip cal-chip-big"><div class="mc-label">Calories</div><div class="mc-val" id="fCal">—</div><div class="mc-unit">kcal</div></div>
+                        <div class="macro-chip cal-chip-big"><div class="mc-label">Carbohydrates</div><div class="mc-val" id="fCarb">—</div><div class="mc-unit">g</div></div>
+                        <div class="macro-chip"><div class="mc-label">Protein</div><div class="mc-val" id="fProt">—</div><div class="mc-unit">g</div></div>
+                        <div class="macro-chip"><div class="mc-label">Fat</div><div class="mc-val" id="fFat">—</div><div class="mc-unit">g</div></div>
+                        <div class="macro-chip"><div class="mc-label">Fibre</div><div class="mc-val" id="fFibre">—</div><div class="mc-unit">g</div></div>
+                        <div class="macro-chip"><div class="mc-label">Sugar</div><div class="mc-val" id="fSugar">—</div><div class="mc-unit">g</div></div>
+                        <div class="macro-chip"><div class="mc-label">Sodium</div><div class="mc-val" id="fSodium">—</div><div class="mc-unit">mg</div></div>
+                        <div class="macro-chip"><div class="mc-label">GI Index</div><div class="mc-val" id="fGI">—</div><div class="mc-unit">/ 100</div></div>
+                    </div>
+                    <div class="flags-row" id="flagsRow"></div>
+                    <div class="alternatives-section"><div class="alt-title">✅ Healthier Alternatives</div><div class="alt-grid" id="altGrid"></div></div>
+                    <div class="tips-section"><div class="tips-title">💡 Smart Eating Tips</div><div id="tipsList"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ TAB 4 — CALISTHENICS ══ -->
+        <div class="tab-panel" id="tab-cali">
+            <div class="cali-header">
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+                    <div style="width:44px;height:44px;border-radius:12px;background:var(--purple-dim);display:flex;align-items:center;justify-content:center;font-size:22px;">🤸</div>
+                    <div><h3 style="font-size:16px;font-weight:600;">Calisthenics Training</h3><p style="font-size:12px;color:var(--muted);font-weight:300;margin-top:2px;">Zero equipment · Train anywhere · Build real strength</p></div>
+                </div>
+            </div>
+            <div class="level-tabs">
+                <button class="level-tab active" onclick="switchLevel('beginner',this)">🌱 Beginner</button>
+                <button class="level-tab"        onclick="switchLevel('intermediate',this)">⚡ Intermediate</button>
+                <button class="level-tab"        onclick="switchLevel('advanced',this)">🔥 Advanced</button>
+            </div>
+            <div class="cali-level active" id="level-beginner">
+                <div class="exercise-grid">
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🙆</div><div><div class="ex-name">Wall Push-Up</div><div class="ex-muscle">Chest · Shoulders · Triceps</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 12 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Stand arm's length from wall. Place hands at shoulder height. Bend elbows to bring chest toward wall, then push back.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🦵</div><div><div class="ex-name">Bodyweight Squat</div><div class="ex-muscle">Quads · Glutes · Hamstrings</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 15 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Stand feet shoulder-width apart. Lower hips until thighs parallel to ground. Keep chest up and knees behind toes.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🧘</div><div><div class="ex-name">Plank Hold</div><div class="ex-muscle">Core · Shoulders · Lower Back</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 20 sec</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Hold forearm plank. Keep body in a straight line from head to heels. Don't let hips sag or rise.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🚶</div><div><div class="ex-name">Reverse Lunge</div><div class="ex-muscle">Glutes · Quads · Balance</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 10 each leg</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Step one foot backward and lower knee toward floor. Keep front shin vertical. Alternate legs.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🐛</div><div><div class="ex-name">Glute Bridge</div><div class="ex-muscle">Glutes · Hamstrings · Core</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 15 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Lie on back, feet flat. Push hips up until body forms a straight line. Squeeze glutes at top.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🧗</div><div><div class="ex-name">Incline Push-Up</div><div class="ex-muscle">Chest · Triceps · Shoulders</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 10 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Hands on elevated surface (chair/table). Full range of motion push-up. Easier than floor version.</div></div>
+                </div>
+            </div>
+            <div class="cali-level" id="level-intermediate">
+                <div class="exercise-grid">
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">💪</div><div><div class="ex-name">Standard Push-Up</div><div class="ex-muscle">Chest · Triceps · Core</div></div></div><div class="ex-details"><span class="ex-badge sets">4 × 15 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Full push-up from floor. Hands slightly wider than shoulders. Lower chest to floor and push up.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🏃</div><div><div class="ex-name">Jump Squat</div><div class="ex-muscle">Quads · Glutes · Calves · Power</div></div></div><div class="ex-details"><span class="ex-badge sets">4 × 12 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Squat down then explode upward. Land softly with bent knees. Builds explosive leg strength.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🕷️</div><div><div class="ex-name">Mountain Climbers</div><div class="ex-muscle">Core · Shoulders · Cardio</div></div></div><div class="ex-details"><span class="ex-badge sets">4 × 30 sec</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Start in push-up position. Drive knees alternately toward chest rapidly. Core engaged throughout.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🦅</div><div><div class="ex-name">Pike Push-Up</div><div class="ex-muscle">Shoulders · Triceps · Upper Back</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 10 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Downward dog position. Lower head toward floor by bending elbows. Great shoulder builder.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🔥</div><div><div class="ex-name">Burpee</div><div class="ex-muscle">Full Body · Cardio · Endurance</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 8 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Drop to floor, push-up, jump feet forward, then explosively jump up with arms overhead.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🦵</div><div><div class="ex-name">Bulgarian Split Squat</div><div class="ex-muscle">Quads · Glutes · Balance</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 10 each leg</span><span class="ex-badge nokit">Chair needed</span></div><div class="ex-desc">Rear foot elevated on chair. Lower front leg into deep squat. One of the best single-leg exercises.</div></div>
+                </div>
+            </div>
+            <div class="cali-level" id="level-advanced">
+                <div class="exercise-grid">
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">💎</div><div><div class="ex-name">Diamond Push-Up</div><div class="ex-muscle">Triceps · Inner Chest · Core</div></div></div><div class="ex-details"><span class="ex-badge sets">4 × 12 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Hands forming a diamond under chest. Maximum tricep activation. Keep elbows close.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🤸</div><div><div class="ex-name">Pistol Squat</div><div class="ex-muscle">Quads · Glutes · Balance</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 5 each leg</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Single-leg squat with other leg extended forward. Requires extreme balance and strength.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🦸</div><div><div class="ex-name">Handstand Hold</div><div class="ex-muscle">Shoulders · Core · Balance</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 15 sec</span><span class="ex-badge nokit">Wall for support</span></div><div class="ex-desc">Kick up into handstand against wall. Build shoulder strength and body control.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">⚡</div><div><div class="ex-name">Plyometric Push-Up</div><div class="ex-muscle">Chest · Explosive Power</div></div></div><div class="ex-details"><span class="ex-badge sets">4 × 8 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Push up with enough force to leave ground. Clap hands mid-air. Develops explosive power.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🏔️</div><div><div class="ex-name">L-Sit Hold</div><div class="ex-muscle">Core · Hip Flexors · Triceps</div></div></div><div class="ex-details"><span class="ex-badge sets">3 × 10 sec</span><span class="ex-badge nokit">Two chairs</span></div><div class="ex-desc">Support body on two chairs, legs extended parallel. One of the hardest core exercises.</div></div>
+                    <div class="exercise-card"><div class="ex-top"><div class="ex-emoji">🐸</div><div><div class="ex-name">Tuck Jump</div><div class="ex-muscle">Full Legs · Core · Explosive</div></div></div><div class="ex-details"><span class="ex-badge sets">4 × 10 reps</span><span class="ex-badge nokit">No Equipment</span></div><div class="ex-desc">Jump explosively and bring both knees to chest. Land softly. Maximum power output.</div></div>
+                </div>
+            </div>
+            <div class="info-strip" style="max-width:100%">
+                <div class="info-item"><span>🔄</span><div><strong>Rest Between Sets</strong>60–90 seconds for strength, 30 seconds for cardio.</div></div>
+                <div class="info-item"><span>📅</span><div><strong>Frequency</strong>3–4 days per week with at least 1 rest day between.</div></div>
+                <div class="info-item"><span>📈</span><div><strong>Progression</strong>Add reps or sets each week before moving to next level.</div></div>
+            </div>
+        </div>
+
+        <!-- ══ TAB 5 — DEBLOATING ══ -->
+        <div class="tab-panel" id="tab-debloat">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+                <div style="width:44px;height:44px;border-radius:12px;background:var(--cyan-dim);display:flex;align-items:center;justify-content:center;font-size:22px;">🌿</div>
+                <div><h3 style="font-size:16px;font-weight:600;">Debloating Routines</h3><p style="font-size:12px;color:var(--muted);font-weight:300;margin-top:2px;">Yoga & stretches to beat bloating · Food guide included</p></div>
+            </div>
+            <div class="routine-tabs">
+                <button class="routine-tab active" onclick="switchRoutine('morning',this)">🌅 Morning</button>
+                <button class="routine-tab" onclick="switchRoutine('aftermeal',this)">🍽️ After Meals</button>
+                <button class="routine-tab" onclick="switchRoutine('night',this)">🌙 Before Sleep</button>
+                <button class="routine-tab" onclick="switchRoutine('foods',this)">🥗 Food Guide</button>
+            </div>
+            <div class="routine-panel active" id="routine-morning">
+                <div class="debloat-grid">
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🌬️</div><div><div class="pose-name">Deep Belly Breathing</div><div class="pose-dur">5 minutes · Before getting up</div></div></div><div class="pose-desc">Lie on back, hands on belly. Inhale deeply through nose — belly rises. Exhale slowly through mouth.</div><span class="pose-benefit">💨 Stimulates digestion</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🧘</div><div><div class="pose-name">Knees to Chest Pose</div><div class="pose-dur">1–2 min · Apanasana</div></div></div><div class="pose-desc">Pull both knees into chest and hold. Rock gently side to side. Releases trapped gas and massages the colon.</div><span class="pose-benefit">💨 Releases gas</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🌀</div><div><div class="pose-name">Supine Spinal Twist</div><div class="pose-dur">1 min each side</div></div></div><div class="pose-desc">Drop knees to one side, arms out. Hold 1 minute then switch. Wrings out digestive organs.</div><span class="pose-benefit">🔄 Massages gut</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🐱</div><div><div class="pose-name">Cat-Cow Stretch</div><div class="pose-dur">10 rounds · On all fours</div></div></div><div class="pose-desc">Arch back upward (cat) then drop belly down (cow). Alternate slowly. Mobilises the spine.</div><span class="pose-benefit">🌊 Gut mobilisation</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🧗</div><div><div class="pose-name">Child's Pose</div><div class="pose-dur">2–3 minutes · Balasana</div></div></div><div class="pose-desc">Kneel and stretch arms forward, forehead on floor. Compresses abdomen gently.</div><span class="pose-benefit">😌 Calms gut nerves</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🚶</div><div><div class="pose-name">Brisk Morning Walk</div><div class="pose-dur">10–15 minutes</div></div></div><div class="pose-desc">Activates the migrating motor complex in your gut — the strongest natural debloating tool.</div><span class="pose-benefit">⚡ Best bloat buster</span></div>
+                </div>
+            </div>
+            <div class="routine-panel" id="routine-aftermeal">
+                <div class="debloat-grid">
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🚶</div><div><div class="pose-name">Post-Meal Walk</div><div class="pose-dur">10 min · Within 30 min of eating</div></div></div><div class="pose-desc">A slow gentle walk dramatically speeds gastric emptying. Prevents bloating vs sitting after meals.</div><span class="pose-benefit">⚡ #1 proven method</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🪑</div><div><div class="pose-name">Vajrasana (Thunderbolt)</div><div class="pose-dur">5–10 min · Kneel and sit</div></div></div><div class="pose-desc">Kneel and sit on heels. The only yoga pose done right after eating. Increases blood flow to digestive tract.</div><span class="pose-benefit">🍽️ Post-meal pose</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">↪️</div><div><div class="pose-name">Seated Spinal Twist</div><div class="pose-dur">30 sec each side</div></div></div><div class="pose-desc">Sit cross-legged, twist torso. Stimulates liver and pancreas to aid digestion and reduce gas.</div><span class="pose-benefit">🔄 Digestive fire</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🌿</div><div><div class="pose-name">Peppermint Tea</div><div class="pose-dur">After every meal</div></div></div><div class="pose-desc">Drink warm peppermint tea 15–20 min after eating. Menthol relaxes intestinal muscles.</div><span class="pose-benefit">🌱 Herbal relief</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">💆</div><div><div class="pose-name">Belly Massage</div><div class="pose-dur">5 minutes · Clockwise</div></div></div><div class="pose-desc">Massage belly in clockwise circles. Follow the colon path — up right, across, down left.</div><span class="pose-benefit">💨 Moves gas</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🧘</div><div><div class="pose-name">Forward Bend</div><div class="pose-dur">1 minute · Uttanasana</div></div></div><div class="pose-desc">Stand and fold forward, hands toward floor. Reverses gravity's effect on gas in the tract.</div><span class="pose-benefit">🌊 Gas movement</span></div>
+                </div>
+            </div>
+            <div class="routine-panel" id="routine-night">
+                <div class="debloat-grid">
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🌙</div><div><div class="pose-name">Legs Up the Wall</div><div class="pose-dur">5–10 min · Viparita Karani</div></div></div><div class="pose-desc">Legs straight up against wall. Reverses blood pooling and improves circulation to digestive organs.</div><span class="pose-benefit">🌊 Night recovery</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🛌</div><div><div class="pose-name">Left Side Sleeping</div><div class="pose-dur">All night if possible</div></div></div><div class="pose-desc">Sleep on left side. Stomach's natural curve means food and gas move more easily overnight.</div><span class="pose-benefit">😴 Sleep position</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🌿</div><div><div class="pose-name">Fennel Seed Tea</div><div class="pose-dur">1 cup · 1 hour before sleep</div></div></div><div class="pose-desc">Steep 1 tsp fennel seeds in hot water 10 min. Powerful anti-gas properties. Traditional remedy.</div><span class="pose-benefit">🌱 Saunf remedy</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🐟</div><div><div class="pose-name">Supported Fish Pose</div><div class="pose-dur">3–5 min · Matsyasana</div></div></div><div class="pose-desc">Lie with pillow under mid-back. Open chest and relax abdomen. Stretches intestines.</div><span class="pose-benefit">🔄 Stretches gut</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">😮‍💨</div><div><div class="pose-name">4-7-8 Breathing</div><div class="pose-dur">4 cycles · Nervous system reset</div></div></div><div class="pose-desc">Inhale 4 sec, hold 7 sec, exhale 8 sec. Activates "rest and digest" mode dramatically.</div><span class="pose-benefit">🧠 Gut-brain reset</span></div>
+                    <div class="pose-card"><div class="pose-top"><div class="pose-emoji">🧘</div><div><div class="pose-name">Reclining Bound Angle</div><div class="pose-dur">5 min · Supta Baddha Konasana</div></div></div><div class="pose-desc">Soles of feet together, knees falling open. Relaxes pelvic floor muscles and reduces lower belly bloat.</div><span class="pose-benefit">😌 Pelvic relaxation</span></div>
+                </div>
+            </div>
+            <div class="routine-panel" id="routine-foods">
+                <div class="food-section">
+                    <div class="food-section-title" style="color:var(--teal)">✅ Foods That Reduce Bloating</div>
+                    <div class="food-grid">
+                        <div class="food-chip good"><span class="f-emoji">🫚</span><div><span class="f-name">Ginger</span><span class="f-why">Speeds gastric emptying</span></div></div>
+                        <div class="food-chip good"><span class="f-emoji">🌿</span><div><span class="f-name">Fennel (Saunf)</span><span class="f-why">Relaxes gut muscles</span></div></div>
+                        <div class="food-chip good"><span class="f-emoji">🍋</span><div><span class="f-name">Lemon Water</span><span class="f-why">Stimulates bile flow</span></div></div>
+                        <div class="food-chip good"><span class="f-emoji">🍌</span><div><span class="f-name">Banana</span><span class="f-why">Potassium fights water retention</span></div></div>
+                        <div class="food-chip good"><span class="f-emoji">🥒</span><div><span class="f-name">Cucumber</span><span class="f-why">High water, low fibre</span></div></div>
+                        <div class="food-chip good"><span class="f-emoji">🌱</span><div><span class="f-name">Peppermint Tea</span><span class="f-why">Relaxes intestinal muscles</span></div></div>
+                        <div class="food-chip good"><span class="f-emoji">🫐</span><div><span class="f-name">Papaya</span><span class="f-why">Papain enzyme aids digestion</span></div></div>
+                        <div class="food-chip good"><span class="f-emoji">🍵</span><div><span class="f-name">Jeera Water</span><span class="f-why">Traditional Indian cure</span></div></div>
+                        <div class="food-chip good"><span class="f-emoji">🥣</span><div><span class="f-name">Yoghurt / Curd</span><span class="f-why">Probiotics balance gut</span></div></div>
+                        <div class="food-chip good"><span class="f-emoji">🍵</span><div><span class="f-name">Ajwain Water</span><span class="f-why">Best Indian gas remedy</span></div></div>
+                    </div>
+                    <div class="food-section-title" style="color:#f87171;margin-top:8px;">🚫 Foods That Cause Bloating</div>
+                    <div class="food-grid">
+                        <div class="food-chip bad"><span class="f-emoji">🫘</span><div><span class="f-name">Rajma / Chole</span><span class="f-why">High FODMAP beans</span></div></div>
+                        <div class="food-chip bad"><span class="f-emoji">🥦</span><div><span class="f-name">Cabbage / Broccoli</span><span class="f-why">Produces sulphur gas</span></div></div>
+                        <div class="food-chip bad"><span class="f-emoji">🧅</span><div><span class="f-name">Onion & Garlic</span><span class="f-why">High fructans cause gas</span></div></div>
+                        <div class="food-chip bad"><span class="f-emoji">🥤</span><div><span class="f-name">Carbonated Drinks</span><span class="f-why">Bubbles = trapped gas</span></div></div>
+                        <div class="food-chip bad"><span class="f-emoji">🍺</span><div><span class="f-name">Alcohol</span><span class="f-why">Irritates gut lining</span></div></div>
+                        <div class="food-chip bad"><span class="f-emoji">🌾</span><div><span class="f-name">Excess Wheat / Maida</span><span class="f-why">Gluten causes bloat in many</span></div></div>
+                        <div class="food-chip bad"><span class="f-emoji">🍬</span><div><span class="f-name">Sugar-free Sweets</span><span class="f-why">Sorbitol ferments in gut</span></div></div>
+                        <div class="food-chip bad"><span class="f-emoji">🥛</span><div><span class="f-name">Excess Dairy</span><span class="f-why">Lactose intolerance gas</span></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="info-strip" style="max-width:100%">
+                <div class="info-item"><span>💧</span><div><strong>Hydration</strong>Drink 8–10 glasses of water daily.</div></div>
+                <div class="info-item"><span>🍽️</span><div><strong>Eat Slowly</strong>Chew 20–30 times per bite.</div></div>
+                <div class="info-item"><span>🧂</span><div><strong>Reduce Salt</strong>High sodium causes water retention.</div></div>
+            </div>
+        </div>
+
+        <!-- ══ TAB 6 — NEARBY GYMS ══ -->
+        <div class="tab-panel" id="tab-gyms">
+            <div class="two-col">
+                <div class="option-card c1">
+                    <div class="option-icon">📍</div>
+                    <h3>Use My Location</h3>
+                    <p>Automatically detect your location and open nearby gyms on Google Maps instantly.</p>
+                    <div class="status-msg" id="gpsStatus"></div><br>
+                    <button class="btn-orange" onclick="findByGPS()">📍 Find Gyms Near Me</button>
+                </div>
+                <div class="option-card c2">
+                    <div class="option-icon">🗺️</div>
+                    <h3>Search by City</h3>
+                    <p>Select your state and city to find gyms in that area.</p>
+                    <button class="btn-teal" onclick="toggleCityForm()">🏙️ Select State &amp; City</button>
+                    <div class="location-form" id="cityForm">
+                        <div><div class="field-label">Select State</div><select class="styled-select" id="stateSelect" onchange="loadCities()"><option value="">— Choose State —</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Delhi</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option></select></div>
+                        <div id="cityWrap" style="display:none"><div class="field-label">Select City</div><select class="styled-select" id="citySelect"><option value="">— Choose City —</option></select></div>
+                        <button class="btn-orange" onclick="findByCity()">🔍 Show Gyms on Map</button>
+                        <div class="status-msg" id="cityStatus"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="info-strip">
+                <div class="info-item"><span>💪</span><div><strong>Tip</strong>Allow location access for most accurate results.</div></div>
+                <div class="info-item"><span>⏰</span><div><strong>Hours</strong>Most gyms open 5 AM – 11 PM.</div></div>
+                <div class="info-item"><span>ℹ️</span><div><strong>Note</strong>Results open in Google Maps.</div></div>
+            </div>
+        </div>
+
+        <!-- Stat Row -->
+        <div class="stat-row">
+            <div class="stat-card"><span class="stat-icon">🥗</span><div class="stat-label">Diet Plan</div><div class="stat-value">AI</div><div class="stat-sub">Personalised</div></div>
+            <div class="stat-card"><span class="stat-icon">🔥</span><div class="stat-label">Calories</div><div class="stat-value">Smart</div><div class="stat-sub">BMR-based</div></div>
+            <div class="stat-card"><span class="stat-icon">🍽️</span><div class="stat-label">Food Scanner</div><div class="stat-value">100+</div><div class="stat-sub">Foods indexed</div></div>
+            <div class="stat-card"><span class="stat-icon">🤸</span><div class="stat-label">Calisthenics</div><div class="stat-value">3 Levels</div><div class="stat-sub">No equipment</div></div>
+            <div class="stat-card"><span class="stat-icon">🌿</span><div class="stat-label">Debloating</div><div class="stat-value">4 Routines</div><div class="stat-sub">Yoga + food</div></div>
+            <div class="stat-card"><span class="stat-icon">🏋️</span><div class="stat-label">Gyms</div><div class="stat-value">GPS</div><div class="stat-sub">Find nearby</div></div>
+        </div>
+
+        <div class="disclaimer">
+            ⚠️ <strong style="color:rgba(251,191,36,0.8)">Disclaimer:</strong>
+            All fitness and nutrition data is for informational purposes only. Calorie values are approximate averages. Always consult a certified nutritionist or healthcare provider for personalised dietary advice.
+        </div>
+    </div>
+</div>
+
+<script>
+
+    function toggleSidebar(){var s=document.querySelector('.sidebar'),o=document.getElementById('sidebarOverlay'),b=document.getElementById('hamburgerBtn');if(!s)return;if(s.classList.contains('mobile-open')){closeSidebar();}else{s.classList.add('mobile-open');o.classList.add('show');b.classList.add('open');document.body.style.overflow='hidden';}}
+function closeSidebar(){var s=document.querySelector('.sidebar'),o=document.getElementById('sidebarOverlay'),b=document.getElementById('hamburgerBtn');if(s)s.classList.remove('mobile-open');if(o)o.classList.remove('show');if(b)b.classList.remove('open');document.body.style.overflow='';}
+document.addEventListener('DOMContentLoaded',function(){var sb=document.querySelector('.sidebar');if(sb){sb.addEventListener('click',function(e){if(e.target.tagName==='A')closeSidebar();});}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSidebar();});
+    // ── AI Plan restore on page load ──
+    const resultBody  = document.getElementById("resultBody");
+    const loadingWrap = document.getElementById("loadingWrap");
+    const planTextEl  = document.getElementById("planText");
+    const planText    = planTextEl ? planTextEl.innerText.trim() : "";
+    resultBody.style.display  = "block";
+    loadingWrap.style.display = "none";
+    if (planText !== "") {
+        document.getElementById("emptyState").classList.add("hidden");
+        document.getElementById("planOutput").classList.remove("hidden");
+    }
+
+    function showLoading() {
+        loadingWrap.style.display = "flex";
+        resultBody.style.display  = "none";
+    }
+
+    // ── Tab switching ──
+    function switchTab(tab, btn) {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        document.getElementById("tab-" + tab).classList.add("active");
+        btn.classList.add("active");
+    }
+    function switchLevel(level, btn) {
+        document.querySelectorAll(".level-tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".cali-level").forEach(p => p.classList.remove("active"));
+        document.getElementById("level-" + level).classList.add("active");
+        btn.classList.add("active");
+    }
+    function switchRoutine(routine, btn) {
+        document.querySelectorAll(".routine-tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".routine-panel").forEach(p => p.classList.remove("active"));
+        document.getElementById("routine-" + routine).classList.add("active");
+        btn.classList.add("active");
+    }
+
+    // ══════════════════════════════════════
+    //   FOOD SCANNER DATABASE
+    // ══════════════════════════════════════
+    const foodDB = {
+        "biryani":        { name:"Biryani", emoji:"🍚", serving:"Per 1 plate (300g)", cal:450, carb:62, prot:18, fat:14, fibre:2, sugar:3, sodium:820, gi:72, score:52, flags:[{t:"warn",l:"⚠️ High Sodium"},{t:"warn",l:"⚠️ High GI"},{t:"good",l:"✅ Good Protein"},{t:"warn",l:"⚠️ High Carbs"}], alts:[{emoji:"🍱",name:"Quinoa Bowl",cal:280,why:"Higher protein, lower GI"},{emoji:"🥗",name:"Veggie Rice Bowl",cal:220,why:"Lower calories, more fibre"},{emoji:"🫘",name:"Lentil Khichdi",cal:300,why:"More protein, better nutrients"}], tips:["Eat a smaller portion (200g) with extra raita on the side.","Choose brown rice biryani when available — 30% lower GI.","Add a cucumber salad to slow down carb absorption.","Avoid having biryani at night — high glycemic impact."] },
+        "samosa":         { name:"Samosa", emoji:"🥟", serving:"Per 1 piece (60g)", cal:160, carb:18, prot:3, fat:9, fibre:1, sugar:1, sodium:280, gi:70, score:32, flags:[{t:"bad",l:"🚫 Deep Fried"},{t:"warn",l:"⚠️ High Fat"},{t:"bad",l:"🚫 Refined Flour"},{t:"warn",l:"⚠️ Low Protein"}], alts:[{emoji:"🫘",name:"Baked Samosa",cal:80,why:"Half the calories, no trans fat"},{emoji:"🥗",name:"Sprouts Chaat",cal:120,why:"High protein, zero refined carbs"},{emoji:"🫔",name:"Stuffed Chapati Roll",cal:130,why:"Whole wheat, more nutritious"}], tips:["Baked samosas have 50% fewer calories than fried ones.","Pair with mint chutney (not tamarind) to reduce sugar intake.","Limit to 1 piece — very easy to overeat these.","Have with green tea to boost metabolism after the fat intake."] },
+        "dal rice":       { name:"Dal Rice", emoji:"🍛", serving:"Per 1 serving (350g)", cal:380, carb:68, prot:14, fat:6, fibre:8, sugar:2, sodium:420, gi:55, score:75, flags:[{t:"good",l:"✅ High Fibre"},{t:"good",l:"✅ Plant Protein"},{t:"good",l:"✅ Moderate GI"},{t:"good",l:"✅ Balanced Meal"}], alts:[{emoji:"🌾",name:"Brown Rice + Dal",cal:360,why:"More fibre, lower GI"},{emoji:"🫘",name:"Khichdi",cal:320,why:"Easier to digest, well balanced"},{emoji:"🥗",name:"Dal + Roti",cal:310,why:"Lower glycemic, more filling"}], tips:["Dal rice is one of the most balanced Indian meals — keep it!","Add a small amount of ghee for better nutrient absorption.","Use toor or masoor dal for the highest protein content.","Brown rice lowers the GI by about 15 points compared to white rice."] },
+        "butter chicken": { name:"Butter Chicken", emoji:"🍗", serving:"Per 1 serving (200g)", cal:320, carb:12, prot:28, fat:18, fibre:1, sugar:6, sodium:780, gi:35, score:58, flags:[{t:"good",l:"✅ High Protein"},{t:"warn",l:"⚠️ High Sodium"},{t:"warn",l:"⚠️ High Fat"},{t:"good",l:"✅ Low GI"}], alts:[{emoji:"🍗",name:"Tandoori Chicken",cal:180,why:"Half the fat, same protein"},{emoji:"🥘",name:"Chicken Tikka (Grilled)",cal:200,why:"No cream sauce, more lean"},{emoji:"🫘",name:"Paneer Tikka Masala",cal:260,why:"Vegetarian, similar protein"}], tips:["Choose grilled chicken preparations instead of creamy curries.","Request less cream/butter when ordering at restaurants.","Pair with roti instead of naan — saves 150+ calories per bread.","The high protein makes it a good post-workout meal choice."] },
+        "pizza":          { name:"Pizza", emoji:"🍕", serving:"Per 2 slices (200g)", cal:490, carb:58, prot:22, fat:21, fibre:3, sugar:7, sodium:1100, gi:80, score:28, flags:[{t:"bad",l:"🚫 Very High Sodium"},{t:"bad",l:"🚫 High GI"},{t:"warn",l:"⚠️ High Calories"},{t:"warn",l:"⚠️ Processed Food"}], alts:[{emoji:"🍕",name:"Whole Wheat Pizza",cal:380,why:"More fibre, lower GI"},{emoji:"🥙",name:"Pita with Veggies",cal:250,why:"50% fewer calories"},{emoji:"🍕",name:"Cauliflower Crust",cal:300,why:"Low carb, gluten-free option"}], tips:["Thin crust pizza has 40% fewer calories than deep dish.","Load up on vegetable toppings to increase fibre and nutrients.","Limit to 2 slices and pair with a large salad.","Avoid extra cheese — it adds 70+ calories per tablespoon."] },
+        "burger":         { name:"Burger", emoji:"🍔", serving:"Per 1 burger (200g)", cal:520, carb:45, prot:25, fat:28, fibre:2, sugar:8, sodium:950, gi:75, score:30, flags:[{t:"bad",l:"🚫 Very High Fat"},{t:"bad",l:"🚫 High Sodium"},{t:"warn",l:"⚠️ Processed Bun"},{t:"good",l:"✅ Decent Protein"}], alts:[{emoji:"🥗",name:"Chicken Lettuce Wrap",cal:250,why:"No bun, half the carbs"},{emoji:"🫘",name:"Bean Patty Burger",cal:350,why:"Plant protein, more fibre"},{emoji:"🥙",name:"Grilled Chicken Wrap",cal:320,why:"Whole wheat, less processed"}], tips:["Remove the top bun to instantly cut 150 calories.","Grilled patty vs fried patty saves about 100 calories and 10g fat.","Skip mayo — use mustard or hot sauce (near zero calories).","Add extra lettuce, tomato, onion for volume and nutrients."] },
+        "idli":           { name:"Idli", emoji:"🫓", serving:"Per 3 pieces (150g)", cal:150, carb:32, prot:5, fat:1, fibre:1, sugar:0, sodium:280, gi:69, score:70, flags:[{t:"good",l:"✅ Very Low Fat"},{t:"good",l:"✅ Fermented Food"},{t:"good",l:"✅ Light & Digestible"},{t:"warn",l:"⚠️ Low Protein"}], alts:[{emoji:"🫓",name:"Ragi Idli",cal:140,why:"More calcium and iron"},{emoji:"🫓",name:"Oats Idli",cal:130,why:"Higher fibre, lower GI"},{emoji:"🥚",name:"Idli with Egg",cal:200,why:"Added protein boost"}], tips:["Idli is one of the healthiest Indian breakfasts — fermented and low fat.","Pair with sambar (protein) and coconut chutney (healthy fats).","Ragi or oats idli is nutritionally superior to plain rice idli.","Avoid eating plain idli — always pair with protein-rich sambar."] },
+        "banana":         { name:"Banana", emoji:"🍌", serving:"Per 1 medium banana (120g)", cal:105, carb:27, prot:1, fat:0, fibre:3, sugar:14, sodium:1, gi:51, score:78, flags:[{t:"good",l:"✅ Natural Energy"},{t:"good",l:"✅ High Potassium"},{t:"good",l:"✅ Good Fibre"},{t:"warn",l:"⚠️ High Natural Sugar"}], alts:[{emoji:"🍎",name:"Apple",cal:80,why:"Lower GI, more fibre"},{emoji:"🍊",name:"Orange",cal:65,why:"Less sugar, high vitamin C"},{emoji:"🫐",name:"Berries",cal:50,why:"Lowest sugar, highest antioxidants"}], tips:["Eat bananas before workouts for instant natural energy.","Green (less ripe) bananas have a lower GI than yellow ones.","Ideal post-workout with peanut butter for carb + protein recovery.","Avoid eating bananas at night if trying to lose weight — high sugar."] },
+        "paneer":         { name:"Paneer", emoji:"🧀", serving:"Per 100g", cal:265, carb:4, prot:18, fat:21, fibre:0, sugar:4, sodium:40, gi:27, score:65, flags:[{t:"good",l:"✅ High Protein"},{t:"good",l:"✅ Very Low GI"},{t:"good",l:"✅ Rich in Calcium"},{t:"warn",l:"⚠️ High Saturated Fat"}], alts:[{emoji:"🫘",name:"Tofu",cal:80,why:"Same protein, 70% fewer calories"},{emoji:"🥛",name:"Low-fat Paneer",cal:180,why:"Less fat, same calcium"},{emoji:"🫛",name:"Chickpeas",cal:165,why:"More fibre, plant protein"}], tips:["Paneer is excellent for vegetarians — one of the best plant proteins.","Grilled or baked paneer is far better than fried versions.","Homemade paneer from toned milk is healthier than store-bought.","Combine with vegetables to balance the high fat content."] },
+        "chai":           { name:"Chai (Milk Tea)", emoji:"☕", serving:"Per 1 cup (150ml)", cal:90, carb:11, prot:3, fat:4, fibre:0, sugar:10, sodium:30, gi:65, score:45, flags:[{t:"warn",l:"⚠️ Added Sugar"},{t:"warn",l:"⚠️ Caffeine"},{t:"good",l:"✅ Antioxidants"},{t:"warn",l:"⚠️ High if with biscuits"}], alts:[{emoji:"🍵",name:"Green Tea",cal:2,why:"Zero sugar, high antioxidants"},{emoji:"🌿",name:"Herbal Tea",cal:5,why:"No caffeine, no sugar"},{emoji:"🥛",name:"Haldi Doodh",cal:60,why:"Anti-inflammatory, no sugar"}], tips:["Reduce sugar to ½ tsp per cup — saves 20 calories per chai.","Use ginger, cardamom, and cinnamon to reduce need for sugar.","Avoid chai with biscuits/snacks — easy to consume 300+ extra calories.","Limit to 2 cups per day — excess caffeine disrupts iron absorption."] },
+        "oats":           { name:"Oats", emoji:"🥣", serving:"Per 1 bowl cooked (240ml)", cal:150, carb:27, prot:5, fat:3, fibre:4, sugar:1, sodium:10, gi:55, score:88, flags:[{t:"good",l:"✅ Very High Fibre"},{t:"good",l:"✅ Heart Healthy"},{t:"good",l:"✅ Low GI"},{t:"good",l:"✅ Sustained Energy"}], alts:[{emoji:"🌾",name:"Muesli (no sugar)",cal:200,why:"More nuts, similar benefits"},{emoji:"🥗",name:"Overnight Oats",cal:160,why:"Cold prep, same nutrition"},{emoji:"🫘",name:"Dalia (Broken Wheat)",cal:140,why:"Indian alternative, similar fibre"}], tips:["Oats are one of the best breakfast choices for weight management.","Add nuts and berries — never packaged flavoured oats (loaded with sugar).","Steel-cut oats have the lowest GI (42) compared to instant oats (83).","Prepare with milk instead of water for added protein and calcium."] },
+        "dosa":           { name:"Dosa", emoji:"🫔", serving:"Per 1 plain dosa (80g)", cal:168, carb:33, prot:4, fat:4, fibre:1, sugar:0, sodium:320, gi:77, score:60, flags:[{t:"good",l:"✅ Fermented"},{t:"good",l:"✅ Low Fat"},{t:"warn",l:"⚠️ High GI"},{t:"warn",l:"⚠️ Low Protein"}], alts:[{emoji:"🫔",name:"Ragi Dosa",cal:140,why:"More calcium, lower GI"},{emoji:"🫔",name:"Oats Dosa",cal:130,why:"More fibre, better for diabetes"},{emoji:"🫔",name:"Moong Dal Dosa",cal:145,why:"Higher protein, more filling"}], tips:["Plain dosa is healthier than masala dosa (extra calories from potato filling).","Pair with sambar for protein and fibre to slow down the high GI.","Ragi dosa is nutritionally superior — 10x more calcium than rice dosa.","Avoid ghee/oil toppings — adds unnecessary calories without nutrition."] }
+    };
+
+    function quickScan(food) { document.getElementById('foodInput').value = food; scanFood(); }
+    function scanFood() {
+        const input = document.getElementById('foodInput').value.trim().toLowerCase();
+        if (!input) { alert('Please enter a food name.'); return; }
+        document.getElementById('scannerResult').classList.remove('show');
+        document.getElementById('scannerLoading').classList.add('show');
+        setTimeout(() => {
+            document.getElementById('scannerLoading').classList.remove('show');
+            let found = null;
+            for (const key of Object.keys(foodDB)) {
+                if (input.includes(key) || key.includes(input)) { found = foodDB[key]; break; }
+            }
+            if (!found) found = generateGeneric(input);
+            renderScannerResult(found);
+        }, 900);
+    }
+    function generateGeneric(name) {
+        const isSweet=(/sweet|mithai|ladoo|halwa|gulab|barfi|jalebi/i.test(name));
+        const isFried=(/fry|fried|pakora|bhaji|chips|namkeen/i.test(name));
+        const isVeg=(/salad|dal|sabzi|sabji|vegetable|spinach|palak/i.test(name));
+        const isDrink=(/juice|drink|shake|smoothie|water|lassi/i.test(name));
+        const isProtein=(/chicken|fish|egg|meat|mutton|prawn|paneer/i.test(name));
+        let cal=200,carb=25,prot=8,fat=8,fibre=3,sugar=4,sodium=300,gi=55,score=55;
+        let flags=[{t:"warn",l:"⚠️ Nutrition data estimated"}];
+        let alts=[{emoji:"🥗",name:"Mixed Salad",cal:50,why:"High nutrients, low calories"},{emoji:"🫘",name:"Lentil Soup",cal:150,why:"More protein and fibre"},{emoji:"🍎",name:"Fresh Fruit",cal:80,why:"Natural sugars, vitamins"}];
+        let tips=["Check the nutrition label if packaged.","Opt for homemade versions to control ingredients.","Balance this food with plenty of vegetables.","Stay hydrated — drink water before and after meals."];
+        if(isSweet){cal=350;carb=55;fat=14;sugar=30;score=25;flags=[{t:"bad",l:"🚫 High Sugar"},{t:"bad",l:"🚫 High Calories"},{t:"warn",l:"⚠️ Low Nutrition"}];}
+        if(isFried){cal=300;fat=18;score=30;flags=[{t:"bad",l:"🚫 Deep Fried"},{t:"warn",l:"⚠️ High Fat"},{t:"warn",l:"⚠️ Trans Fats"}];}
+        if(isVeg){cal=80;carb=12;fat=2;fibre=5;score=82;flags=[{t:"good",l:"✅ High Fibre"},{t:"good",l:"✅ Low Calorie"},{t:"good",l:"✅ Nutrient Dense"}];}
+        if(isDrink){cal=120;carb=28;fat=0;prot=1;score=50;flags=[{t:"warn",l:"⚠️ Check for added sugar"},{t:"good",l:"✅ Hydrating"}];}
+        if(isProtein){cal=220;prot=28;fat=10;carb=2;score=70;flags=[{t:"good",l:"✅ High Protein"},{t:"warn",l:"⚠️ Check cooking method"}];}
+        return {name:name.charAt(0).toUpperCase()+name.slice(1),emoji:"🍽️",serving:"Per standard serving (estimated)",cal,carb,prot,fat,fibre,sugar,sodium,gi,score,flags,alts,tips};
+    }
+    function renderScannerResult(food) {
+        document.getElementById('foodEmoji').textContent=food.emoji;
+        document.getElementById('foodName').textContent=food.name;
+        document.getElementById('foodServing').textContent=food.serving;
+        const ring=document.getElementById('scoreRing'),scoreN=document.getElementById('scoreNum'),scoreT=document.getElementById('scoreTitle'),scoreD=document.getElementById('scoreDesc');
+        scoreN.textContent=food.score; ring.className='score-ring';
+        if(food.score>=75){ring.classList.add('excellent');scoreN.style.color='var(--green)';scoreT.textContent='✅ Healthy Choice';scoreD.textContent='This food is nutritious and fits well in a balanced diet. Enjoy it regularly.';}
+        else if(food.score>=55){ring.classList.add('good');scoreN.style.color='var(--teal)';scoreT.textContent='🟡 Moderately Healthy';scoreD.textContent='Decent nutritional value. Consume in moderate portions as part of a balanced diet.';}
+        else if(food.score>=35){ring.classList.add('moderate');scoreN.style.color='var(--amber)';scoreT.textContent='⚠️ Consume Occasionally';scoreD.textContent='Lower nutritional value. Fine occasionally but look for healthier alternatives.';}
+        else{ring.classList.add('poor');scoreN.style.color='var(--red)';scoreT.textContent='🚫 Limit Intake';scoreD.textContent='High in unhealthy components. Try to choose one of the healthier alternatives below.';}
+        document.getElementById('fCal').textContent=food.cal;document.getElementById('fCarb').textContent=food.carb;document.getElementById('fProt').textContent=food.prot;document.getElementById('fFat').textContent=food.fat;document.getElementById('fFibre').textContent=food.fibre;document.getElementById('fSugar').textContent=food.sugar;document.getElementById('fSodium').textContent=food.sodium;document.getElementById('fGI').textContent=food.gi;
+        document.getElementById('flagsRow').innerHTML=food.flags.map(f=>`<span class="flag-chip ${f.t}">${f.l}</span>`).join('');
+        document.getElementById('altGrid').innerHTML=food.alts.map(a=>`<div class="alt-card" onclick="quickScan('${a.name}')"><span class="alt-emoji">${a.emoji}</span><div><div class="alt-name">${a.name}</div><div class="alt-cal">${a.cal} kcal</div><div class="alt-why">${a.why}</div></div></div>`).join('');
+        document.getElementById('tipsList').innerHTML=food.tips.map(t=>`<div class="tip-item"><div class="tip-dot"></div><span>${t}</span></div>`).join('');
+        document.getElementById('scannerResult').classList.add('show');
+        document.getElementById('scannerResult').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+
+    // ── CALORIE CALCULATOR ──
+    function calculateCalories() {
+        const age=parseFloat(document.getElementById("c_age").value),gender=document.getElementById("c_gender").value;
+        const weight=parseFloat(document.getElementById("c_weight").value),height=parseFloat(document.getElementById("c_height").value);
+        const activity=parseFloat(document.getElementById("c_activity").value),goal=document.getElementById("c_goal").value;
+        if(!age||!gender||!weight||!height||!activity||!goal){alert("Please fill in all fields.");return;}
+        const bmr=gender==="male"?10*weight+6.25*height-5*age+5:10*weight+6.25*height-5*age-161;
+        const maintain=Math.round(bmr*activity);
+        let target,goalLabel;
+        if(goal==="lose"){target=maintain-500;goalLabel="🔥 Lose Weight";}
+        else if(goal==="gain"){target=maintain+500;goalLabel="📈 Gain Weight / Muscle";}
+        else{target=maintain;goalLabel="⚡ Maintain Weight";}
+        target=Math.round(target);
+        const protein=Math.round(weight*2.0),fat=Math.round((target*0.25)/9),carbs=Math.round((target-protein*4-fat*9)/4),water=(weight*0.033).toFixed(1);
+        const pCals=protein*4,cCals=carbs*4,fCals=fat*9,total=pCals+cCals+fCals;
+        const pPct=Math.round(pCals/total*100),cPct=Math.round(cCals/total*100),fPct=Math.round(fCals/total*100);
+        document.getElementById("calBMR").textContent=Math.round(bmr);document.getElementById("calMaintain").textContent=maintain;document.getElementById("calTarget").textContent=target;document.getElementById("calProtein").textContent=protein;document.getElementById("calCarbs").textContent=carbs;document.getElementById("calFat").textContent=fat;document.getElementById("calWater").textContent=water;document.getElementById("calGoalLabel").textContent=goalLabel;
+        document.getElementById("pPct").textContent=pPct+"%";document.getElementById("cPct").textContent=cPct+"%";document.getElementById("fPct").textContent=fPct+"%";
+        setTimeout(()=>{document.getElementById("pBar").style.width=pPct+"%";document.getElementById("cBar").style.width=cPct+"%";document.getElementById("fBar").style.width=fPct+"%";},100);
+        document.getElementById("calEmptyState").classList.add("hidden");document.getElementById("calOutput").classList.remove("hidden");
+    }
+
+    // ── GYM FINDER ──
+    const cityData={"Delhi":["New Delhi","Dwarka","Rohini","Saket","Karol Bagh","Janakpuri"],"Maharashtra":["Mumbai","Pune","Nagpur","Nashik","Thane","Aurangabad"],"Karnataka":["Bengaluru","Mysuru","Mangaluru","Hubli","Belagavi"],"Tamil Nadu":["Chennai","Coimbatore","Madurai","Tiruchirappalli","Salem"],"Telangana":["Hyderabad","Warangal","Nizamabad","Karimnagar"],"Gujarat":["Ahmedabad","Surat","Vadodara","Rajkot","Bhavnagar"],"Uttar Pradesh":["Lucknow","Kanpur","Agra","Varanasi","Meerut","Noida","Ghaziabad"],"West Bengal":["Kolkata","Howrah","Durgapur","Asansol","Siliguri"],"Rajasthan":["Jaipur","Jodhpur","Kota","Udaipur","Ajmer"],"Punjab":["Ludhiana","Amritsar","Jalandhar","Patiala","Mohali"],"Haryana":["Faridabad","Gurgaon","Panipat","Ambala","Rohtak"],"Madhya Pradesh":["Bhopal","Indore","Jabalpur","Gwalior","Ujjain"],"Kerala":["Thiruvananthapuram","Kochi","Kozhikode","Thrissur","Kollam"],"Bihar":["Patna","Gaya","Bhagalpur","Muzaffarpur"],"Andhra Pradesh":["Visakhapatnam","Vijayawada","Guntur","Tirupati"],"Odisha":["Bhubaneswar","Cuttack","Rourkela","Sambalpur"],"Jharkhand":["Ranchi","Jamshedpur","Dhanbad","Bokaro"],"Assam":["Guwahati","Silchar","Dibrugarh"],"Chhattisgarh":["Raipur","Bhilai","Bilaspur"],"Uttarakhand":["Dehradun","Haridwar","Roorkee","Haldwani"],"Himachal Pradesh":["Shimla","Dharamshala","Solan"],"Goa":["Panaji","Margao","Vasco da Gama"],"Sikkim":["Gangtok"],"Meghalaya":["Shillong","Tura"],"Tripura":["Agartala"],"Manipur":["Imphal"],"Mizoram":["Aizawl"],"Nagaland":["Kohima","Dimapur"],"Arunachal Pradesh":["Itanagar"]};
+    function findByGPS(){const s=document.getElementById("gpsStatus");if(!navigator.geolocation){s.textContent="Geolocation not supported.";s.className="status-msg error";return;}s.textContent="Detecting your location...";s.className="status-msg";navigator.geolocation.getCurrentPosition(p=>{s.textContent="Location found! Opening Maps...";s.className="status-msg success";window.open(`https://www.google.com/maps/search/gym/@${p.coords.latitude},${p.coords.longitude},15z`,"_blank");},()=>{s.textContent="Location access denied.";s.className="status-msg error";});}
+    function toggleCityForm(){document.getElementById("cityForm").classList.toggle("show");}
+    function loadCities(){const state=document.getElementById("stateSelect").value,cw=document.getElementById("cityWrap"),cs=document.getElementById("citySelect");cs.innerHTML='<option value="">— Choose City —</option>';if(state&&cityData[state]){cityData[state].forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;cs.appendChild(o);});cw.style.display="block";}else{cw.style.display="none";}}
+    function findByCity(){const state=document.getElementById("stateSelect").value,city=document.getElementById("citySelect").value,s=document.getElementById("cityStatus");if(!state){s.textContent="Please select a state.";s.className="status-msg error";return;}if(!city){s.textContent="Please select a city.";s.className="status-msg error";return;}s.textContent=`Opening gyms in ${city}...`;s.className="status-msg success";window.open(`https://www.google.com/maps/search/${encodeURIComponent("gym in "+city+" "+state+" India")}`,"_blank");}
+
+</script>
+
+    <!-- HAMBURGER-JS-START -->
+    <script>
+    (function(){
+        function getSidebar(){ return document.querySelector('.sidebar'); }
+        function getOverlay(){ return document.getElementById('sidebarOverlay'); }
+        function getBtn()    { return document.getElementById('hamburgerBtn'); }
+
+        window.toggleSidebar = function(){
+            var s=getSidebar(), o=getOverlay(), b=getBtn();
+            if(!s) return;
+            if(s.classList.contains('mobile-open')){
+                window.closeSidebar();
+            } else {
+                /* Force display before animating — overrides any display:none from page CSS */
+                s.style.display = 'flex';
+                s.style.flexDirection = 'column';
+                /* Small delay so browser registers display change before transform */
+                setTimeout(function(){
+                    s.classList.add('mobile-open');
+                }, 10);
+                if(o){ o.style.display='block'; setTimeout(function(){ o.classList.add('show'); }, 20); }
+                if(b) b.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+        };
+
+        window.closeSidebar = function(){
+            var s=getSidebar(), o=getOverlay(), b=getBtn();
+            if(s){
+                s.classList.remove('mobile-open');
+                /* After transition ends, reset inline style */
+                setTimeout(function(){
+                    if(!s.classList.contains('mobile-open')){
+                        s.style.display = '';
+                        s.style.flexDirection = '';
+                    }
+                }, 350);
+            }
+            if(o){ o.classList.remove('show'); setTimeout(function(){ o.style.display='none'; }, 300); }
+            if(b) b.classList.remove('open');
+            document.body.style.overflow = '';
+        };
+
+        document.addEventListener('DOMContentLoaded', function(){
+            /* Auto-init overlay */
+            var o = getOverlay();
+            if(o) o.style.display = 'none';
+            /* Close on sidebar link click */
+            var sb = getSidebar();
+            if(sb){
+                sb.addEventListener('click', function(e){
+                    if(e.target.tagName === 'A') window.closeSidebar();
+                });
+            }
+        });
+
+        /* ESC closes */
+        document.addEventListener('keydown', function(e){
+            if(e.key === 'Escape') window.closeSidebar();
+        });
+    })();
+    </script>
+    <!-- HAMBURGER-JS-END -->
+</body>
+</html>

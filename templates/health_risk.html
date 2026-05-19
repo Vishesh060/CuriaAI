@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <title>Health Risk Predictor — Smart Health</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --teal: #0fcfb0; --teal-dim: rgba(15,207,176,0.12);
+            --red: #f87171; --red-dim: rgba(248,113,113,0.12);
+            --yellow: #fbbf24; --yellow-dim: rgba(251,191,36,0.12);
+            --green: #22c55e; --green-dim: rgba(34,197,94,0.12);
+            --blue: #3b82f6; --blue-dim: rgba(59,130,246,0.12);
+            --pink: #f472b6; --pink-dim: rgba(244,114,182,0.12);
+            --bg: #080f1a; --card: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08); --text: #e8f0fe;
+            --muted: rgba(232,240,254,0.45);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:var(--bg); font-family:'Sora',sans-serif; color:var(--text); display:flex; min-height:100vh; }
+
+        .sidebar { width:210px; height:100vh; background:rgba(8,15,26,0.98); border-right:1px solid var(--border); display:flex; flex-direction:column; position:fixed; top:0; left:0; z-index:100; overflow-y:auto; }
+        .sidebar-logo { font-family:'DM Serif Display',serif; font-size:17px; color:var(--teal); padding:28px 24px 24px; border-bottom:1px solid var(--border); }
+        .sidebar-logo span { display:block; font-size:10px; font-weight:300; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-top:3px; }
+        .sidebar-nav { flex:1; display:flex; flex-direction:column; padding:16px 0; gap:2px; }
+        .nav-section { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:rgba(232,240,254,0.2); padding:12px 24px 6px; }
+        .sidebar a { display:flex; align-items:center; gap:10px; padding:11px 24px; color:var(--muted); text-decoration:none; font-size:13.5px; font-weight:400; border-left:2px solid transparent; transition:all 0.25s ease; }
+        .sidebar a:hover { color:var(--text); background:rgba(15,207,176,0.06); border-left-color:var(--teal); }
+        .sidebar a.active { color:var(--red); background:var(--red-dim); border-left-color:var(--red); font-weight:600; }
+
+        .main { margin-left:210px; flex:1; min-height:100vh; background:radial-gradient(ellipse at 80% 5%,rgba(248,113,113,0.07) 0%,transparent 50%),radial-gradient(ellipse at 5% 85%,rgba(15,207,176,0.05) 0%,transparent 50%); }
+
+        .topbar { padding:18px 40px; border-bottom:1px solid var(--border); background:rgba(8,15,26,0.7); backdrop-filter:blur(16px); position:sticky; top:0; z-index:50; }
+        .topbar h2 { font-size:15px; font-weight:600; }
+        .topbar p  { font-size:12px; color:var(--muted); font-weight:300; margin-top:2px; }
+
+        .wrap { padding:40px 40px 80px; }
+
+        .hero { margin-bottom:32px; animation:fadeUp 0.6s ease both; }
+        .eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:11px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--red); background:var(--red-dim); border:1px solid rgba(248,113,113,0.2); border-radius:20px; padding:5px 14px; margin-bottom:18px; }
+        .hero h1 { font-family:'DM Serif Display',serif; font-size:clamp(28px,3.5vw,44px); font-weight:400; line-height:1.2; background:linear-gradient(135deg,#e8f0fe 0%,#f87171 50%,#fbbf24 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:10px; }
+        .hero p { font-size:15px; color:var(--muted); font-weight:300; max-width:540px; line-height:1.7; }
+
+        /* RISK BADGES */
+        .risk-badges { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:32px; animation:fadeUp 0.6s 0.05s ease both; }
+        .risk-badge { display:flex; align-items:center; gap:7px; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:600; border:1px solid; }
+        .rb-diabetes { background:rgba(251,191,36,0.1); border-color:rgba(251,191,36,0.3); color:var(--yellow); }
+        .rb-heart    { background:rgba(248,113,113,0.1); border-color:rgba(248,113,113,0.3); color:var(--red); }
+        .rb-bp       { background:rgba(59,130,246,0.1);  border-color:rgba(59,130,246,0.3);  color:var(--blue); }
+        .rb-pcos     { background:rgba(244,114,182,0.1); border-color:rgba(244,114,182,0.3); color:var(--pink); }
+
+        /* FORM */
+        .form-grid { display:grid; grid-template-columns:380px 1fr; gap:24px; align-items:start; }
+
+        .form-card { background:var(--card); border:1px solid var(--border); border-radius:20px; overflow:hidden; animation:fadeUp 0.6s 0.1s ease both; position:relative; }
+        .form-card::before { content:''; position:absolute; top:0; left:15%; right:15%; height:1px; background:linear-gradient(90deg,transparent,rgba(248,113,113,0.5),transparent); }
+        .form-header { padding:20px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+        .form-icon { width:40px; height:40px; border-radius:12px; background:var(--red-dim); display:flex; align-items:center; justify-content:center; font-size:18px; }
+        .form-header h3 { font-size:14px; font-weight:600; }
+        .form-header p  { font-size:11px; color:var(--muted); font-weight:300; margin-top:2px; }
+        .form-body { padding:24px; display:flex; flex-direction:column; gap:14px; }
+
+        .field { display:flex; flex-direction:column; gap:7px; }
+        .field label { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+        .field input, .field select, .field textarea {
+            padding:11px 14px; background:rgba(255,255,255,0.05); border:1px solid var(--border);
+            border-radius:10px; color:var(--text); font-size:13.5px;
+            font-family:'Sora',sans-serif; outline:none; transition:all 0.3s; width:100%;
+        }
+        .field select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23f87171' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; cursor:pointer; }
+        .field select option { background:#0d1a2e; }
+        .field input:focus, .field select:focus, .field textarea:focus { border-color:rgba(248,113,113,0.5); background:rgba(248,113,113,0.04); box-shadow:0 0 0 3px rgba(248,113,113,0.1); }
+        .field input::placeholder, .field textarea::placeholder { color:rgba(232,240,254,0.2); }
+        .field textarea { resize:vertical; min-height:70px; }
+        .field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+        .section-divider { font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--red); padding:4px 0; border-bottom:1px solid rgba(248,113,113,0.15); margin-bottom:2px; }
+
+        .submit-btn { width:100%; padding:14px; background:linear-gradient(135deg,#f87171,#fbbf24); border:none; border-radius:12px; color:#080f1a; font-size:15px; font-weight:700; font-family:'Sora',sans-serif; cursor:pointer; transition:transform 0.2s,box-shadow 0.2s; box-shadow:0 4px 20px rgba(248,113,113,0.3); position:relative; overflow:hidden; }
+        .submit-btn::after { content:''; position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent); transform:skewX(-20deg); animation:shimmer 2.5s infinite; }
+        @keyframes shimmer { 0%{left:-100%} 60%,100%{left:150%} }
+        .submit-btn:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(248,113,113,0.4); }
+
+        /* RESULT CARD */
+        .result-card { background:var(--card); border:1px solid var(--border); border-radius:20px; overflow:hidden; animation:fadeUp 0.6s 0.15s ease both; }
+        .result-header { padding:20px 24px; border-bottom:1px solid var(--border); }
+        .result-header h3 { font-size:14px; font-weight:600; }
+        .result-header p  { font-size:11px; color:var(--muted); font-weight:300; margin-top:2px; }
+        .result-body { padding:24px; }
+
+        .empty-state { text-align:center; padding:60px 20px; }
+        .empty-icon  { font-size:52px; display:block; margin-bottom:14px; opacity:0.4; }
+        .empty-state h3 { font-size:16px; font-weight:600; margin-bottom:8px; }
+        .empty-state p  { font-size:13px; color:var(--muted); font-weight:300; line-height:1.7; }
+
+        /* RISK SECTIONS */
+        .risk-section { background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:14px; }
+        .risk-section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+        .risk-section-title  { font-size:14px; font-weight:700; }
+        .risk-level-badge { padding:4px 14px; border-radius:20px; font-size:11px; font-weight:700; }
+        .level-low      { background:rgba(34,197,94,0.15);  color:#22c55e; border:1px solid rgba(34,197,94,0.3); }
+        .level-moderate { background:rgba(251,191,36,0.15); color:#fbbf24; border:1px solid rgba(251,191,36,0.3); }
+        .level-high     { background:rgba(249,115,22,0.15); color:#f97316; border:1px solid rgba(249,115,22,0.3); }
+        .level-very-high{ background:rgba(248,113,113,0.15);color:#f87171; border:1px solid rgba(248,113,113,0.3); }
+        .level-na       { background:rgba(255,255,255,0.06);color:var(--muted); border:1px solid var(--border); }
+
+        .risk-score-bar { height:6px; background:rgba(255,255,255,0.08); border-radius:6px; overflow:hidden; margin-bottom:10px; }
+        .risk-score-fill { height:100%; border-radius:6px; transition:width 1s cubic-bezier(0.34,1.56,0.64,1); }
+
+        .risk-text { font-size:13px; color:var(--muted); font-weight:300; line-height:1.7; white-space:pre-wrap; }
+
+        .overall-card { background:linear-gradient(135deg,rgba(15,207,176,0.08),rgba(59,130,246,0.08)); border:1px solid rgba(15,207,176,0.2); border-radius:14px; padding:20px; margin-top:14px; }
+        .overall-title { font-size:13px; font-weight:700; color:var(--teal); margin-bottom:8px; }
+        .overall-score { font-family:'DM Serif Display',serif; font-size:48px; color:var(--teal); line-height:1; margin-bottom:6px; }
+        .overall-text  { font-size:13px; color:var(--muted); font-weight:300; line-height:1.7; white-space:pre-wrap; }
+
+        .loading-wrap { display:none; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; gap:16px; }
+        .loading-wrap.show { display:flex; }
+        .spinner { width:44px; height:44px; border:3px solid var(--border); border-top-color:var(--red); border-radius:50%; animation:spin 0.8s linear infinite; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+
+        .disclaimer { margin-top:20px; padding:14px 18px; background:rgba(251,191,36,0.05); border:1px solid rgba(251,191,36,0.15); border-radius:10px; font-size:12px; color:rgba(251,191,36,0.6); font-weight:300; line-height:1.6; }
+
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    </style>
+</head>
+<body>
+    <!-- MOBILE-HAMBURGER-START -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+    </button>
+    <!-- MOBILE-HAMBURGER-END -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open Menu">
+  <span></span><span></span><span></span>
+</button>
+
+<div class="sidebar">
+    <div class="sidebar-logo">
+    <span class="sidebar-logo-name">⚕ Curia</span>
+    <span class="sidebar-logo-sub">Smart Health Assist</span>
+</div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="/dashboard">🏠 Dashboard</a>
+        <a href="/chat">💬 AI Chat</a>
+        <div class="nav-section">Community</div>
+        <a href="/community">🌐 Community</a>
+        <div class="nav-section">Tools</div>
+        <a href="/bmi">📊 Smart Health Index</a>
+        <a href="/menstrual">🌸 Menstrual Tracker</a>
+        <a href="/fitness">💪 Fitness Planner</a>
+        <a href="/drug">💊 Drug Info Assistant</a>
+        <a href="/disease">🦠 Disease Library</a>
+        <a href="/health-risk" class="active">❤️ Health Risk Predictor</a>
+        <a href="/nearby">🗺️ Nearby Services</a>
+        <div class="nav-section">Account</div>
+        <a href="/profile">👤 Profile</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/logout" class="logout">🚪 Logout</a>
+    </div>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <h2>Health Risk Predictor</h2>
+        <p>AI-powered risk analysis for Diabetes, Heart Disease, BP & PCOS</p>
+    </div>
+
+    <div class="wrap">
+        <div class="hero">
+            <div class="eyebrow">❤️ AI Risk Analysis</div>
+            <h1>Know Your Health Risks<br>Before They Know You</h1>
+            <p>Enter your health details and our AI will predict your risk for Diabetes, Heart Disease, Blood Pressure issues, and PCOS — with personalized recommendations.</p>
+        </div>
+
+        <div class="risk-badges">
+            <div class="risk-badge rb-diabetes">🩸 Diabetes Risk</div>
+            <div class="risk-badge rb-heart">💓 Heart Disease Risk</div>
+            <div class="risk-badge rb-bp">🫀 BP Risk</div>
+            <div class="risk-badge rb-pcos">🌸 PCOS Risk</div>
+        </div>
+
+        <div class="form-grid">
+            <!-- FORM -->
+            <div class="form-card">
+                <div class="form-header">
+                    <div class="form-icon">📋</div>
+                    <div><h3>Your Health Details</h3><p>Fill in your info for accurate risk prediction</p></div>
+                </div>
+                <div class="form-body">
+                    <form method="POST" action="/health-risk" onsubmit="showLoading()">
+
+                        <div class="section-divider">Basic Info</div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>Age</label>
+                                <input type="number" name="age" placeholder="e.g. 28" min="10" max="100" required>
+                            </div>
+                            <div class="field">
+                                <label>Gender</label>
+                                <select name="gender" required>
+                                    <option value="" disabled selected>Select</option>
+                                    <option>Male</option>
+                                    <option>Female</option>
+                                    <option>Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>Weight (kg)</label>
+                                <input type="number" name="weight" placeholder="e.g. 70" required>
+                            </div>
+                            <div class="field">
+                                <label>Height (cm)</label>
+                                <input type="number" name="height" placeholder="e.g. 170" required>
+                            </div>
+                        </div>
+
+                        <div class="section-divider">Vitals</div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>BP Systolic (mmHg)</label>
+                                <input type="number" name="bp_systolic" placeholder="e.g. 120">
+                            </div>
+                            <div class="field">
+                                <label>BP Diastolic (mmHg)</label>
+                                <input type="number" name="bp_diastolic" placeholder="e.g. 80">
+                            </div>
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>Blood Sugar (mg/dL)</label>
+                                <input type="number" name="blood_sugar" placeholder="Fasting e.g. 95">
+                            </div>
+                            <div class="field">
+                                <label>Cholesterol (mg/dL)</label>
+                                <input type="number" name="cholesterol" placeholder="e.g. 180">
+                            </div>
+                        </div>
+
+                        <div class="section-divider">Lifestyle</div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>Smoking</label>
+                                <select name="smoking">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="Occasionally">Occasionally</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>Alcohol</label>
+                                <select name="alcohol">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="Occasionally">Occasionally</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Exercise Frequency</label>
+                            <select name="exercise">
+                                <option value="" disabled selected>Select</option>
+                                <option>Never</option>
+                                <option>1-2 times/week</option>
+                                <option>3-4 times/week</option>
+                                <option>Daily</option>
+                            </select>
+                        </div>
+
+                        <div class="section-divider">Medical History</div>
+                        <div class="field">
+                            <label>Family History of Disease</label>
+                            <input type="text" name="family_history" placeholder="e.g. Diabetes, Heart disease, PCOS">
+                        </div>
+                        <div class="field">
+                            <label>Stress Level (1-10)</label>
+                            <input type="number" name="stress" placeholder="1 = low, 10 = very high" min="1" max="10">
+                        </div>
+                        <div class="field">
+                            <label>Current Symptoms (optional)</label>
+                            <textarea name="symptoms" placeholder="e.g. fatigue, frequent urination, chest tightness, irregular periods..."></textarea>
+                        </div>
+
+                        <button type="submit" class="submit-btn">❤️ Predict My Health Risks →</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- RESULT -->
+            <div class="result-card">
+                <div class="result-header">
+                    <h3>Your AI Risk Report</h3>
+                    <p>Personalized analysis based on your health data</p>
+                </div>
+
+                <div class="loading-wrap" id="loadingWrap">
+                    <div class="spinner"></div>
+                    <p>Analyzing your health data...</p>
+                </div>
+
+                <div class="result-body" id="resultBody">
+                    {% if not result.done %}
+                    <div class="empty-state">
+                        <span class="empty-icon">❤️</span>
+                        <h3>Ready to analyze</h3>
+                        <p>Fill in your health details on the left and click Predict to get your personalized AI health risk report.</p>
+                    </div>
+                    {% else %}
+                    <div id="reportOutput">{{ result.report | safe | replace('\n', '<br>') }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="disclaimer" style="margin:0 24px 24px;">
+                    ⚠️ <strong style="color:rgba(251,191,36,0.8)">Disclaimer:</strong>
+                    This is an AI-based risk assessment for educational purposes only. It is not a medical diagnosis. Always consult a qualified doctor for proper evaluation and treatment.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    function toggleSidebar(){var s=document.querySelector('.sidebar'),o=document.getElementById('sidebarOverlay'),b=document.getElementById('hamburgerBtn');if(!s)return;if(s.classList.contains('mobile-open')){closeSidebar();}else{s.classList.add('mobile-open');o.classList.add('show');b.classList.add('open');document.body.style.overflow='hidden';}}
+function closeSidebar(){var s=document.querySelector('.sidebar'),o=document.getElementById('sidebarOverlay'),b=document.getElementById('hamburgerBtn');if(s)s.classList.remove('mobile-open');if(o)o.classList.remove('show');if(b)b.classList.remove('open');document.body.style.overflow='';}
+document.addEventListener('DOMContentLoaded',function(){var sb=document.querySelector('.sidebar');if(sb){sb.addEventListener('click',function(e){if(e.target.tagName==='A')closeSidebar();});}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSidebar();});
+function showLoading() {
+    document.getElementById('loadingWrap').classList.add('show');
+    document.getElementById('resultBody').style.display = 'none';
+}
+
+// Format the report output with colored sections
+window.addEventListener('load', () => {
+    const output = document.getElementById('reportOutput');
+    if (!output) return;
+
+    let html = output.innerHTML;
+
+    // Color risk level keywords
+    html = html.replace(/Very High/g, '<span style="color:#f87171;font-weight:700;">Very High</span>');
+    html = html.replace(/\bHigh\b/g,  '<span style="color:#f97316;font-weight:700;">High</span>');
+    html = html.replace(/Moderate/g,  '<span style="color:#fbbf24;font-weight:700;">Moderate</span>');
+    html = html.replace(/\bLow\b/g,   '<span style="color:#22c55e;font-weight:700;">Low</span>');
+    html = html.replace(/Not Applicable/g, '<span style="color:var(--muted);font-weight:600;">Not Applicable</span>');
+
+    // Bold section titles
+    html = html.replace(/(🩸 DIABETES RISK)/g,        '<br><strong style="color:#fbbf24;font-size:14px;">$1</strong>');
+    html = html.replace(/(💓 HEART DISEASE RISK)/g,   '<br><strong style="color:#f87171;font-size:14px;">$1</strong>');
+    html = html.replace(/(🫀 BLOOD PRESSURE RISK)/g,  '<br><strong style="color:#3b82f6;font-size:14px;">$1</strong>');
+    html = html.replace(/(🌸 PCOS RISK.*?)<br>/g,     '<br><strong style="color:#f472b6;font-size:14px;">$1</strong><br>');
+    html = html.replace(/(✅ OVERALL HEALTH SCORE)/g, '<br><strong style="color:#0fcfb0;font-size:15px;">$1</strong>');
+
+    // Bold labels
+    html = html.replace(/Risk Level:/g, '<strong>Risk Level:</strong>');
+    html = html.replace(/Score:/g,      '<strong>Score:</strong>');
+    html = html.replace(/Key Factors:/g,'<strong>Key Factors:</strong>');
+    html = html.replace(/Recommendation:/g,'<strong>Recommendation:</strong>');
+    html = html.replace(/Summary:/g,    '<strong>Summary:</strong>');
+    html = html.replace(/Top 3 Actions:/g,'<strong>Top 3 Actions:</strong>');
+
+    output.innerHTML = html;
+    output.style.fontSize = '13px';
+    output.style.lineHeight = '1.8';
+    output.style.color = 'var(--text)';
+});
+
+</script>
+
+    <!-- HAMBURGER-JS-START -->
+    <script>
+    (function(){
+        function getSidebar(){ return document.querySelector('.sidebar'); }
+        function getOverlay(){ return document.getElementById('sidebarOverlay'); }
+        function getBtn()    { return document.getElementById('hamburgerBtn'); }
+
+        window.toggleSidebar = function(){
+            var s=getSidebar(), o=getOverlay(), b=getBtn();
+            if(!s) return;
+            if(s.classList.contains('mobile-open')){
+                window.closeSidebar();
+            } else {
+                /* Force display before animating — overrides any display:none from page CSS */
+                s.style.display = 'flex';
+                s.style.flexDirection = 'column';
+                /* Small delay so browser registers display change before transform */
+                setTimeout(function(){
+                    s.classList.add('mobile-open');
+                }, 10);
+                if(o){ o.style.display='block'; setTimeout(function(){ o.classList.add('show'); }, 20); }
+                if(b) b.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+        };
+
+        window.closeSidebar = function(){
+            var s=getSidebar(), o=getOverlay(), b=getBtn();
+            if(s){
+                s.classList.remove('mobile-open');
+                /* After transition ends, reset inline style */
+                setTimeout(function(){
+                    if(!s.classList.contains('mobile-open')){
+                        s.style.display = '';
+                        s.style.flexDirection = '';
+                    }
+                }, 350);
+            }
+            if(o){ o.classList.remove('show'); setTimeout(function(){ o.style.display='none'; }, 300); }
+            if(b) b.classList.remove('open');
+            document.body.style.overflow = '';
+        };
+
+        document.addEventListener('DOMContentLoaded', function(){
+            /* Auto-init overlay */
+            var o = getOverlay();
+            if(o) o.style.display = 'none';
+            /* Close on sidebar link click */
+            var sb = getSidebar();
+            if(sb){
+                sb.addEventListener('click', function(e){
+                    if(e.target.tagName === 'A') window.closeSidebar();
+                });
+            }
+        });
+
+        /* ESC closes */
+        document.addEventListener('keydown', function(e){
+            if(e.key === 'Escape') window.closeSidebar();
+        });
+    })();
+    </script>
+    <!-- HAMBURGER-JS-END -->
+</body>
+</html>

@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <title>About — Curia</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --teal: #0fcfb0;
+            --teal-dim: rgba(15,207,176,0.12);
+            --blue: #3b82f6;
+            --bg: #080f1a;
+            --card: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08);
+            --text: #e8f0fe;
+            --muted: rgba(232,240,254,0.45);
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Sora', sans-serif;
+            color: var(--text);
+            margin: 0;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0;
+            width: 210px;
+            height: 100vh;
+            background: rgba(8,15,26,0.95);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 32px 0;
+            gap: 4px;
+            backdrop-filter: blur(16px);
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .sidebar-logo {
+            padding: 0 24px 28px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 12px;
+        }
+
+        .sidebar-logo-name {
+            font-family: 'DM Serif Display', serif;
+            font-size: 18px;
+            color: var(--teal);
+            letter-spacing: 0.01em;
+            display: block;
+            line-height: 1;
+        }
+
+        .sidebar-logo-sub {
+            font-family: 'Sora', sans-serif;
+            font-size: 8.5px;
+            font-weight: 600;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(15,207,176,0.5);
+            display: block;
+            margin-top: 4px;
+        }
+
+        .nav-section {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(232,240,254,0.2);
+            padding: 12px 24px 6px;
+        }
+
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 24px;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 400;
+            border-radius: 0;
+            transition: all 0.25s ease;
+            border-left: 2px solid transparent;
+        }
+
+        .sidebar a:hover {
+            color: var(--text);
+            background: rgba(15,207,176,0.06);
+            border-left-color: var(--teal);
+        }
+
+        .sidebar a.active {
+            color: var(--teal);
+            background: var(--teal-dim);
+            border-left-color: var(--teal);
+            font-weight: 600;
+        }
+
+        /* ── MAIN CONTENT ── */
+        .about-wrap {
+            margin-left: 210px;
+            min-height: 100vh;
+            padding: 60px 56px 0;
+            background:
+                radial-gradient(ellipse at 70% 10%, rgba(15,207,176,0.07) 0%, transparent 55%),
+                radial-gradient(ellipse at 10% 80%, rgba(59,130,246,0.06) 0%, transparent 50%);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .about-content { flex: 1; padding-bottom: 40px; }
+
+        /* ── HERO ── */
+        .about-hero { margin-bottom: 64px; animation: fadeUp 0.7s ease both; }
+
+        .about-hero .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--teal);
+            background: var(--teal-dim);
+            border: 1px solid rgba(15,207,176,0.2);
+            border-radius: 20px;
+            padding: 5px 14px;
+            margin-bottom: 22px;
+        }
+
+        .about-hero h1 {
+            font-family: 'DM Serif Display', serif;
+            font-size: clamp(32px, 4vw, 52px);
+            font-weight: 400;
+            line-height: 1.15;
+            margin-bottom: 18px;
+            background: linear-gradient(135deg, #e8f0fe 0%, #0fcfb0 60%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .about-hero p { font-size: 16px; color: var(--muted); line-height: 1.8; max-width: 560px; font-weight: 300; }
+
+        /* ── FEATURE GRID ── */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 56px;
+        }
+
+        .feature-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px 24px;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            animation: fadeUp 0.7s ease both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--teal), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .feature-card:hover { transform: translateY(-4px); border-color: rgba(15,207,176,0.25); box-shadow: 0 16px 48px rgba(0,0,0,0.3); }
+        .feature-card:hover::before { opacity: 1; }
+        .feature-card:nth-child(1) { animation-delay: 0.1s; }
+        .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .feature-card:nth-child(3) { animation-delay: 0.3s; }
+        .feature-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .feature-icon { font-size: 28px; margin-bottom: 14px; display: block; }
+        .feature-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+        .feature-card p  { font-size: 13px; color: var(--muted); line-height: 1.7; font-weight: 300; }
+
+        /* ── TECH STACK ── */
+        .section-title {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--teal);
+            margin-bottom: 18px;
+        }
+
+        .tech-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 56px;
+            animation: fadeUp 0.7s 0.5s ease both;
+        }
+
+        .tech-badge {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--muted);
+            transition: all 0.25s;
+        }
+
+        .tech-badge:hover { border-color: rgba(15,207,176,0.3); color: var(--text); background: var(--teal-dim); }
+
+        /* ── CREATOR CARD ── */
+        .creator-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 36px 32px;
+            margin-bottom: 28px;
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            animation: fadeUp 0.7s 0.6s ease both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .creator-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at 80% 50%, rgba(15,207,176,0.05), transparent 60%);
+            pointer-events: none;
+        }
+
+        .creator-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0fcfb0, #3b82f6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 4px rgba(15,207,176,0.15);
+        }
+
+        .creator-info h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+
+        .names-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .owner-name {
+            font-family: 'Sora', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 16px;
+            background: rgba(15,207,176,0.1);
+            border: 1px solid rgba(15,207,176,0.3);
+            border-radius: 20px;
+            color: #0fcfb0;
+            letter-spacing: 0.1em;
+            white-space: nowrap;
+        }
+
+        .creator-info p {
+            font-size: 13.5px;
+            color: var(--muted);
+            line-height: 1.6;
+            font-weight: 300;
+            margin-top: 4px;
+        }
+
+        /* ── DISCLAIMER ── */
+        .disclaimer {
+            background: rgba(251,191,36,0.05);
+            border: 1px solid rgba(251,191,36,0.2);
+            border-radius: 14px;
+            padding: 24px 28px;
+            margin-bottom: 0;
+            animation: fadeUp 0.7s 0.75s ease both;
+        }
+
+        .disclaimer-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .disclaimer-header span { font-size: 18px; }
+        .disclaimer-header h4 { font-size: 14px; font-weight: 600; color: #fbbf24; letter-spacing: 0.04em; }
+        .disclaimer p { font-size: 13px; color: rgba(251,191,36,0.65); line-height: 1.75; font-weight: 300; }
+        .disclaimer strong { color: rgba(251,191,36,0.85); font-weight: 600; }
+
+        /* ── FOOTER ── */
+        .site-footer {
+            margin-left: 0;
+            border-top: 1px solid var(--border);
+            padding: 22px 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: rgba(8,15,26,0.6);
+            backdrop-filter: blur(12px);
+            animation: fadeUp 0.7s 0.85s ease both;
+        }
+
+        .footer-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .footer-logo {
+            font-family: 'DM Serif Display', serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--teal);
+        }
+
+        .footer-logo em {
+            font-style: normal;
+            color: var(--text);
+            font-weight: 400;
+            font-size: 12px;
+            margin-left: 4px;
+            opacity: 0.5;
+            font-family: 'Sora', sans-serif;
+        }
+
+        .footer-divider {
+            width: 1px;
+            height: 14px;
+            background: var(--border);
+        }
+
+        .footer-copy {
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 300;
+        }
+
+        .footer-copy strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .footer-right {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .footer-email {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: var(--teal);
+            font-size: 12px;
+            font-weight: 500;
+            text-decoration: none;
+            opacity: 0.72;
+            transition: opacity 0.2s, color 0.2s;
+            letter-spacing: 0.02em;
+            font-family: 'Sora', sans-serif;
+        }
+
+        .footer-email:hover { opacity: 1; color: #06ffa5; }
+
+        .footer-note {
+            font-size: 11px;
+            color: rgba(232,240,254,0.2);
+            font-weight: 300;
+            letter-spacing: 0.04em;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .divider-line { height: 1px; background: var(--border); margin: 48px 0; }
+
+        /* ── STATS ROW ── */
+        .stats-row {
+            display: flex;
+            gap: 0;
+            margin-bottom: 56px;
+            animation: fadeUp 0.7s 0.45s ease both;
+        }
+
+        .stat-item {
+            flex: 1;
+            padding: 28px 24px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            text-align: center;
+            transition: background 0.25s;
+        }
+
+        .stat-item:first-child { border-radius: 14px 0 0 14px; }
+        .stat-item:last-child  { border-radius: 0 14px 14px 0; }
+        .stat-item:not(:last-child) { border-right: none; }
+        .stat-item:hover { background: rgba(15,207,176,0.06); }
+
+        .stat-num { font-family: 'DM Serif Display', serif; font-size: 32px; color: var(--teal); display: block; line-height: 1; margin-bottom: 6px; }
+        .stat-label { font-size: 12px; color: var(--muted); font-weight: 300; letter-spacing: 0.04em; }
+
+        @media (max-width: 768px) {
+            .site-footer { padding: 16px 20px; flex-direction: column; align-items: flex-start; gap: 10px; }
+            .footer-right { justify-content: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <!-- MOBILE-HAMBURGER-START -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+    </button>
+    <!-- MOBILE-HAMBURGER-END -->
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar">
+    <div class="sidebar-logo">
+        <span class="sidebar-logo-name">⚕ Curia</span>
+        <span class="sidebar-logo-sub">Smart Health Assist</span>
+    </div>
+
+    <div class="nav-section">Main</div>
+    <a href="/dashboard">🏠 Dashboard</a>
+    <a href="/chat">💬 AI Chat</a>
+
+    <div class="nav-section">Community</div>
+    <a href="/community">🌐 Community</a>
+
+    <div class="nav-section">Tools</div>
+    <a href="/bmi">📊 Smart Health Index</a>
+    <a href="/menstrual">🌸 Menstrual Tracker</a>
+    <a href="/fitness">💪 Fitness Planner</a>
+    <a href="/drug">💊 Drug Info Assistant</a>
+    <a href="/disease">🦠 Disease Library</a>
+    <a href="/health-risk">❤️ Health Risk Predictor</a>
+    <a href="/nearby">🗺️ Nearby Services</a>
+
+    <div class="nav-section">Account</div>
+    <a href="/profile">👤 Profile</a>
+    <a href="/about" class="active">ℹ️ About</a>
+    <a href="/logout" class="logout">🚪 Logout</a>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="about-wrap">
+<div class="about-content">
+
+    <!-- Hero -->
+    <div class="about-hero">
+        <div class="eyebrow">✦ About this project</div>
+        <h1>Your Intelligent<br>Health Companion<br>by Curia</h1>
+        <p>A thoughtfully designed web application that brings together essential health tools — from body metrics to menstrual health and AI-powered guidance — all in one private, intelligent space.</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+        <div class="stat-item">
+            <span class="stat-num">9</span>
+            <span class="stat-label">Core Modules</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-num">AI</span>
+            <span class="stat-label">Powered Chat</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-num">100%</span>
+            <span class="stat-label">Private & Secure</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-num">Free</span>
+            <span class="stat-label">Always</span>
+        </div>
+    </div>
+
+    <!-- Features -->
+    <p class="section-title">What's inside</p>
+    <div class="features-grid">
+        <div class="feature-card">
+            <span class="feature-icon">📊</span>
+            <h3>Smart Health Index</h3>
+            <p>Instantly calculate your Body Mass Index with visual feedback and personalized health range guidance based on WHO standards.</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🌸</span>
+            <h3>Menstrual Tracker</h3>
+            <p>Log and predict your menstrual cycles with a smart tracker that also supports pregnancy timeline awareness and hormonal insights.</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">💬</span>
+            <h3>AI Health Chat</h3>
+            <p>Ask anything health-related and get thoughtful, evidence-based guidance from Curia AI — available to you around the clock.</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">💪</span>
+            <h3>Fitness Planner</h3>
+            <p>Get a personalised AI diet plan, exercise routine, calorie calculator and nearby gym finder — all in one place.</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🌐</span>
+            <h3>Community</h3>
+            <p>Connect with fellow members, share health tips, ask questions, react to posts, and support each other's wellness journeys.</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🏥</span>
+            <h3>Nearby Hospitals</h3>
+            <p>Find the nearest hospitals using your GPS or by browsing state and city — opens directly in Google Maps.</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">💊</span>
+            <h3>Nearby Pharmacy</h3>
+            <p>Locate the nearest pharmacies and medical stores using GPS or city search across all major Indian cities.</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">🔬</span>
+            <h3>Diagnostic Lab</h3>
+            <p>Find nearby diagnostic labs and pathology centres for blood tests, radiology, and other medical tests.</p>
+        </div>
+        <div class="feature-card">
+            <span class="feature-icon">👤</span>
+            <h3>User Profile</h3>
+            <p>Maintain a personal health profile that stores your history, preferences, and health data in a secure and organized way.</p>
+        </div>
+    </div>
+
+    <!-- Tech Stack -->
+    <p class="section-title">Built with</p>
+    <div class="tech-row">
+        <span class="tech-badge">🐍 Python</span>
+        <span class="tech-badge">⚗️ Flask</span>
+        <span class="tech-badge">🤖 AI / LLM</span>
+        <span class="tech-badge">🎨 HTML & CSS</span>
+        <span class="tech-badge">⚡ JavaScript</span>
+        <span class="tech-badge">📄 MONGODB Storage</span>
+    </div>
+
+    <div class="divider-line"></div>
+
+    <!-- Creator -->
+    <p class="section-title">Created by</p>
+    <div class="creator-card">
+        <div class="creator-avatar">👩‍💻</div>
+        <div class="creator-info">
+            <h3>Developed & Designed</h3>
+            <div class="names-row">
+                <span class="owner-name">Tushar Mittal</span>
+                <span class="owner-name">Vishesh Gandhi</span>
+                <span class="owner-name">Rohan Kumar</span>
+            </div>
+            <p>This project was built with passion for accessible healthcare technology. The goal is to empower individuals to take ownership of their health data through thoughtful, easy-to-use digital tools.</p>
+        </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="disclaimer">
+        <div class="disclaimer-header">
+            <span>⚠️</span>
+            <h4>MEDICAL DISCLAIMER</h4>
+        </div>
+        <p>
+            <strong>Curia Smart Health Assist is intended for informational and educational purposes only.</strong>
+            The content, tools, and AI-generated responses provided within this application do not constitute
+            medical advice, diagnosis, or treatment. Always consult a qualified healthcare professional or
+            licensed physician before making any health-related decisions.
+        </p>
+        <br>
+        <p>
+            The BMI calculator, menstrual tracker, and chat assistant are <strong>not substitutes for professional medical care.</strong>
+            If you are experiencing a medical emergency, please contact your local emergency services immediately.
+            By using this application, you acknowledge that the developer holds no liability for health decisions
+            made based on the information presented here.
+        </p>
+    </div>
+
+</div><!-- end about-content -->
+
+<!-- ── FOOTER ── -->
+<footer class="site-footer">
+    <div class="footer-left">
+        <span class="footer-logo">⚕ Curia <em>Smart Health Assist</em></span>
+        <div class="footer-divider"></div>
+        <span class="footer-copy">
+            © 2026 <strong>Curia</strong> · All Rights Reserved
+        </span>
+    </div>
+    <div class="footer-right">
+        <a href="mailto:curiaai001@gmail.com" class="footer-email">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+      For Any Query And Complaint- curiaai001@gmail.com
+        </a>
+        <span class="footer-note">AI-Powered · For Educational Purposes Only</span>
+    </div>
+</footer>
+
+</div><!-- end about-wrap -->
+
+    <!-- HAMBURGER-JS-START -->
+    <script>
+    (function(){
+        function getSidebar(){ return document.querySelector('.sidebar'); }
+        function getOverlay(){ return document.getElementById('sidebarOverlay'); }
+        function getBtn()    { return document.getElementById('hamburgerBtn'); }
+
+        window.toggleSidebar = function(){
+            var s=getSidebar(), o=getOverlay(), b=getBtn();
+            if(!s) return;
+            if(s.classList.contains('mobile-open')){
+                window.closeSidebar();
+            } else {
+                s.style.display = 'flex';
+                s.style.flexDirection = 'column';
+                setTimeout(function(){ s.classList.add('mobile-open'); }, 10);
+                if(o){ o.style.display='block'; setTimeout(function(){ o.classList.add('show'); }, 20); }
+                if(b) b.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+        };
+
+        window.closeSidebar = function(){
+            var s=getSidebar(), o=getOverlay(), b=getBtn();
+            if(s){
+                s.classList.remove('mobile-open');
+                setTimeout(function(){
+                    if(!s.classList.contains('mobile-open')){
+                        s.style.display = '';
+                        s.style.flexDirection = '';
+                    }
+                }, 350);
+            }
+            if(o){ o.classList.remove('show'); setTimeout(function(){ o.style.display='none'; }, 300); }
+            if(b) b.classList.remove('open');
+            document.body.style.overflow = '';
+        };
+
+        document.addEventListener('DOMContentLoaded', function(){
+            var o = getOverlay();
+            if(o) o.style.display = 'none';
+            var sb = getSidebar();
+            if(sb){
+                sb.addEventListener('click', function(e){
+                    if(e.target.tagName === 'A') window.closeSidebar();
+                });
+            }
+        });
+
+        document.addEventListener('keydown', function(e){
+            if(e.key === 'Escape') window.closeSidebar();
+        });
+    })();
+    </script>
+    <!-- HAMBURGER-JS-END -->
+</body>
+</html>

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <title>Nearby Health Services — Smart Health</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --teal: #0fcfb0; --teal-dim: rgba(15,207,176,0.12);
+            --blue: #3b82f6; --blue-dim: rgba(59,130,246,0.12);
+            --green: #22c55e; --green-dim: rgba(34,197,94,0.12);
+            --orange: #fb923c; --orange-dim: rgba(251,146,60,0.12);
+            --purple: #a855f7; --purple-dim: rgba(168,85,247,0.12);
+            --red: #f87171; --red-dim: rgba(248,113,113,0.12);
+            --bg: #080f1a; --card: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08); --text: #e8f0fe;
+            --muted: rgba(232,240,254,0.45);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background:var(--bg); font-family:'Sora',sans-serif; color:var(--text); display:flex; min-height:100vh; }
+
+        /* ── SIDEBAR ── */
+        .sidebar { width:210px; height:100vh; background:rgba(8,15,26,0.98); border-right:1px solid var(--border); display:flex; flex-direction:column; position:fixed; top:0; left:0; z-index:100; overflow-y:auto; }
+        .sidebar-logo { font-family:'DM Serif Display',serif; font-size:17px; color:var(--teal); padding:28px 24px 24px; border-bottom:1px solid var(--border); }
+        .sidebar-logo span { display:block; font-family:'Sora',sans-serif; font-size:10px; font-weight:300; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-top:3px; }
+        .sidebar-nav { flex:1; display:flex; flex-direction:column; padding:16px 0; gap:2px; }
+        .nav-section { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:rgba(232,240,254,0.2); padding:12px 24px 6px; }
+        .sidebar a { display:flex; align-items:center; gap:10px; padding:11px 24px; color:var(--muted); text-decoration:none; font-size:13.5px; font-weight:400; border-left:2px solid transparent; transition:all 0.25s ease; }
+        .sidebar a:hover { color:var(--text); background:rgba(15,207,176,0.06); border-left-color:var(--teal); }
+        .sidebar a.active { color:var(--teal); background:var(--teal-dim); border-left-color:var(--teal); font-weight:600; }
+        .sidebar a.logout { color:rgba(248,113,113,0.7); }
+        .sidebar a.logout:hover { color:#f87171; background:rgba(248,113,113,0.07); border-left-color:#f87171; }
+
+        /* ── MAIN ── */
+        .main { margin-left:210px; flex:1; min-height:100vh; background:radial-gradient(ellipse at 80% 5%,rgba(15,207,176,0.07) 0%,transparent 50%),radial-gradient(ellipse at 5% 85%,rgba(59,130,246,0.05) 0%,transparent 50%); }
+        .topbar { padding:18px 40px; border-bottom:1px solid var(--border); background:rgba(8,15,26,0.7); backdrop-filter:blur(16px); position:sticky; top:0; z-index:50; }
+        .topbar h2 { font-size:15px; font-weight:600; }
+        .topbar p  { font-size:12px; color:var(--muted); font-weight:300; margin-top:2px; }
+        .wrap { padding:32px 40px 80px; }
+
+        /* ── HERO ── */
+        .hero { margin-bottom:28px; animation:fadeUp 0.6s ease both; }
+        .eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:11px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--teal); background:var(--teal-dim); border:1px solid rgba(15,207,176,0.2); border-radius:20px; padding:5px 14px; margin-bottom:18px; }
+        .hero h1 { font-family:'DM Serif Display',serif; font-size:clamp(26px,3.5vw,42px); font-weight:400; line-height:1.2; background:linear-gradient(135deg,#e8f0fe 0%,#0fcfb0 55%,#3b82f6 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:10px; }
+        .hero p { font-size:14px; color:var(--muted); font-weight:300; max-width:560px; line-height:1.7; }
+
+        /* ── SERVICE TABS ── */
+        .service-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:28px; animation:fadeUp 0.6s 0.05s ease both; }
+        .stab { display:flex; align-items:center; gap:8px; padding:11px 20px; background:var(--card); border:1px solid var(--border); border-radius:12px; color:var(--muted); font-size:13px; font-weight:600; font-family:'Sora',sans-serif; cursor:pointer; transition:all 0.25s; }
+        .stab:hover { color:var(--text); border-color:rgba(15,207,176,0.3); }
+        .stab.active-hospital  { background:var(--teal-dim);   border-color:rgba(15,207,176,0.5);   color:var(--teal); }
+        .stab.active-clinic    { background:var(--orange-dim); border-color:rgba(251,146,60,0.5);   color:var(--orange); }
+        .stab.active-pharmacy  { background:var(--green-dim);  border-color:rgba(34,197,94,0.5);    color:var(--green); }
+        .stab.active-lab       { background:var(--purple-dim); border-color:rgba(168,85,247,0.5);   color:var(--purple); }
+
+        /* ── SERVICE PANEL ── */
+        .service-panel { display:none; animation:fadeUp 0.4s ease both; }
+        .service-panel.show { display:block; }
+
+        /* ── SPECIALTY CHIPS (clinic) ── */
+        .specialty-row { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:22px; }
+        .spec-chip { padding:6px 14px; border-radius:20px; background:transparent; border:1px solid var(--border); color:var(--muted); font-size:12px; font-weight:600; font-family:'Sora',sans-serif; cursor:pointer; transition:all 0.2s; }
+        .spec-chip:hover { border-color:rgba(251,146,60,0.3); color:var(--orange); }
+        .spec-chip.active { background:var(--orange-dim); border-color:rgba(251,146,60,0.4); color:var(--orange); }
+
+        /* ── TWO COL ── */
+        .two-col { display:grid; grid-template-columns:1fr 1fr; gap:20px; max-width:900px; }
+        .option-card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:30px 26px; position:relative; overflow:hidden; animation:fadeUp 0.5s ease both; }
+        .option-card::before { content:''; position:absolute; top:0; left:15%; right:15%; height:1px; }
+        .accent-teal::before   { background:linear-gradient(90deg,transparent,rgba(15,207,176,0.45),transparent); }
+        .accent-orange::before { background:linear-gradient(90deg,transparent,rgba(251,146,60,0.45),transparent); }
+        .accent-green::before  { background:linear-gradient(90deg,transparent,rgba(34,197,94,0.45),transparent); }
+        .accent-purple::before { background:linear-gradient(90deg,transparent,rgba(168,85,247,0.45),transparent); }
+        .accent-blue::before   { background:linear-gradient(90deg,transparent,rgba(59,130,246,0.45),transparent); }
+
+        .option-icon { width:50px; height:50px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:22px; margin-bottom:16px; }
+        .icon-teal   { background:var(--teal-dim); }
+        .icon-orange { background:var(--orange-dim); }
+        .icon-green  { background:var(--green-dim); }
+        .icon-purple { background:var(--purple-dim); }
+        .icon-blue   { background:var(--blue-dim); }
+
+        .option-card h3 { font-size:15px; font-weight:600; margin-bottom:6px; }
+        .option-card p  { font-size:13px; color:var(--muted); font-weight:300; line-height:1.6; margin-bottom:20px; }
+
+        /* ── BUTTONS ── */
+        .btn { width:100%; padding:13px; border:none; border-radius:10px; font-size:14px; font-weight:700; font-family:'Sora',sans-serif; cursor:pointer; transition:transform 0.2s,box-shadow 0.2s; position:relative; overflow:hidden; }
+        .btn::after { content:''; position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent); transform:skewX(-20deg); animation:shimmer 2.5s infinite; }
+        @keyframes shimmer { 0%{left:-100%} 60%,100%{left:150%} }
+        .btn-teal   { background:linear-gradient(135deg,#0fcfb0,#3b82f6); color:#080f1a; box-shadow:0 4px 16px rgba(15,207,176,0.22); }
+        .btn-orange { background:linear-gradient(135deg,#fb923c,#f97316); color:#fff;    box-shadow:0 4px 16px rgba(251,146,60,0.22); }
+        .btn-green  { background:linear-gradient(135deg,#22c55e,#0fcfb0); color:#080f1a; box-shadow:0 4px 16px rgba(34,197,94,0.22); }
+        .btn-purple { background:linear-gradient(135deg,#a855f7,#6366f1); color:#fff;    box-shadow:0 4px 16px rgba(168,85,247,0.22); }
+        .btn-blue   { background:linear-gradient(135deg,#3b82f6,#6366f1); color:#fff;    box-shadow:0 4px 16px rgba(59,130,246,0.22); }
+        .btn:hover  { transform:translateY(-2px); }
+
+        /* ── LOCATION FORM ── */
+        .location-form { display:none; flex-direction:column; gap:11px; margin-top:14px; }
+        .location-form.show { display:flex; }
+        .field-label { font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; }
+        .styled-select { width:100%; padding:11px 36px 11px 14px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:14px; font-family:'Sora',sans-serif; outline:none; cursor:pointer; transition:border-color 0.3s; appearance:none; background-repeat:no-repeat; background-position:right 14px center; }
+        .sel-teal   { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%230fcfb0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+        .sel-orange { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23fb923c' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+        .sel-green  { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2322c55e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+        .sel-purple { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a855f7' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+        .styled-select option { background:#0d1a2e; }
+        .status-msg { font-size:13px; color:var(--muted); font-weight:300; min-height:18px; }
+        .status-msg.success { color:var(--teal); }
+        .status-msg.error   { color:#f87171; }
+
+        /* ── TESTS GRID (lab) ── */
+        .tests-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:11px; max-width:900px; margin-bottom:24px; }
+        .test-chip { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; text-align:center; transition:border-color 0.25s,transform 0.25s; cursor:default; }
+        .test-chip:hover { border-color:rgba(168,85,247,0.25); transform:translateY(-2px); }
+        .test-chip .ti { font-size:22px; display:block; margin-bottom:5px; }
+        .test-chip .tn { font-size:12px; font-weight:600; }
+        .test-chip .td { font-size:10px; color:var(--muted); font-weight:300; margin-top:2px; }
+
+        /* ── INFO STRIP ── */
+        .info-strip { display:flex; gap:12px; margin-top:24px; max-width:900px; flex-wrap:wrap; }
+        .info-item { flex:1; min-width:180px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; display:flex; align-items:center; gap:10px; }
+        .info-item span { font-size:20px; }
+        .info-item div  { font-size:12px; color:var(--muted); font-weight:300; line-height:1.5; }
+        .info-item strong { color:var(--text); font-weight:600; display:block; font-size:12px; }
+
+        /* ── SECTION LABEL ── */
+        .section-label { font-size:11px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; margin-top:28px; }
+
+        /* ── SPEC CARDS GRID (clinic) ── */
+        .spec-cards-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:11px; max-width:900px; margin-bottom:24px; }
+        .spec-card { background:var(--card); border:1px solid var(--border); border-radius:13px; padding:16px; text-align:center; cursor:pointer; transition:all 0.25s; }
+        .spec-card:hover { border-color:rgba(251,146,60,0.3); background:rgba(251,146,60,0.04); transform:translateY(-3px); }
+        .spec-card .si { font-size:24px; display:block; margin-bottom:7px; }
+        .spec-card .sn { font-size:12px; font-weight:600; }
+        .spec-card .sd { font-size:10px; color:var(--muted); font-weight:300; margin-top:2px; line-height:1.4; }
+
+        @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+    </style>
+</head>
+<body>
+
+    <!-- ✅ SIRF EK BAAR — Hamburger HTML -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+    </button>
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar">
+    <div class="sidebar-logo">⚕ Smart Health<span>AI Health Companion</span></div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="/dashboard">🏠 Dashboard</a>
+        <a href="/chat">💬 AI Chat</a>
+        <div class="nav-section">Community</div>
+        <a href="/community">🌐 Community</a>
+        <div class="nav-section">Tools</div>
+        <a href="/bmi">📊 Smart Health Index</a>
+        <a href="/menstrual">🌸 Menstrual Tracker</a>
+        <a href="/fitness">💪 Fitness Planner</a>
+        <a href="/drug">💊 Drug Info Assistant</a>
+        <a href="/disease">🦠 Disease Library</a>
+        <a href="/health-risk">❤️ Health Risk Predictor</a>
+        <a href="/nearby" class="active">🗺️ Nearby Services</a>
+        <div class="nav-section">Account</div>
+        <a href="/profile">👤 Profile</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/logout" class="logout">🚪 Logout</a>
+    </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main">
+    <div class="topbar">
+        <h2>Nearby Health Services</h2>
+        <p>Find hospitals, clinics, pharmacies &amp; diagnostic labs near you</p>
+    </div>
+
+    <div class="wrap">
+        <div class="hero">
+            <div class="eyebrow">🗺️ Health Locator</div>
+            <h1>Find Healthcare Near You</h1>
+            <p>Locate hospitals, specialist clinics, pharmacies and diagnostic labs — all in one place. Use your GPS or search by city across India.</p>
+        </div>
+
+        <!-- ── SERVICE TABS ── -->
+        <div class="service-tabs">
+            <button class="stab active-hospital" id="tab-hospital"  onclick="switchService('hospital')">🏥 Hospitals</button>
+            <button class="stab"                 id="tab-clinic"    onclick="switchService('clinic')">🩺 Clinics</button>
+            <button class="stab"                 id="tab-pharmacy"  onclick="switchService('pharmacy')">💊 Pharmacies</button>
+            <button class="stab"                 id="tab-lab"       onclick="switchService('lab')">🔬 Diagnostic Labs</button>
+        </div>
+
+        <!-- ════════════════ PANEL — HOSPITALS ════════════════ -->
+        <div class="service-panel show" id="panel-hospital">
+            <div class="two-col">
+                <div class="option-card accent-teal">
+                    <div class="option-icon icon-teal">📍</div>
+                    <h3>Use My Location</h3>
+                    <p>Automatically detect your location and open nearby hospitals on Google Maps instantly.</p>
+                    <div class="status-msg" id="h-gpsStatus"></div><br>
+                    <button class="btn btn-teal" onclick="findByGPS('hospital','h-gpsStatus')">📍 Find Hospitals Near Me</button>
+                </div>
+                <div class="option-card accent-blue">
+                    <div class="option-icon icon-blue">🗺️</div>
+                    <h3>Search by City</h3>
+                    <p>Select your state and city to find hospitals in that area.</p>
+                    <button class="btn btn-blue" onclick="toggleForm('h-cityForm')">🏙️ Select State &amp; City</button>
+                    <div class="location-form" id="h-cityForm">
+                        <div>
+                            <div class="field-label">Select State</div>
+                            <select class="styled-select sel-teal" id="h-stateSelect" onchange="loadCities('h-stateSelect','h-cityWrap','h-citySelect')">
+                                <option value="">— Choose State —</option>
+                            </select>
+                        </div>
+                        <div id="h-cityWrap" style="display:none">
+                            <div class="field-label">Select City</div>
+                            <select class="styled-select sel-teal" id="h-citySelect"><option value="">— Choose City —</option></select>
+                        </div>
+                        <button class="btn btn-teal" onclick="findByCity('h-stateSelect','h-citySelect','h-cityStatus','hospital')">🔍 Show on Map</button>
+                        <div class="status-msg" id="h-cityStatus"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="info-strip">
+                <div class="info-item"><span>🆘</span><div><strong>Emergency</strong>Call 112 for ambulance across India.</div></div>
+                <div class="info-item"><span>📞</span><div><strong>Health Helpline</strong>Dial 104 for free health advice.</div></div>
+                <div class="info-item"><span>ℹ️</span><div><strong>Note</strong>Results open in Google Maps. Allow location for best results.</div></div>
+            </div>
+        </div>
+
+        <!-- ════════════════ PANEL — CLINICS ════════════════ -->
+        <div class="service-panel" id="panel-clinic">
+            <div class="specialty-row">
+                <button class="spec-chip active" onclick="setSpecialty('doctor clinic',this)">🩺 General</button>
+                <button class="spec-chip" onclick="setSpecialty('cardiologist clinic',this)">❤️ Cardiologist</button>
+                <button class="spec-chip" onclick="setSpecialty('dermatologist clinic',this)">🧴 Dermatologist</button>
+                <button class="spec-chip" onclick="setSpecialty('gynaecologist clinic',this)">🌸 Gynaecologist</button>
+                <button class="spec-chip" onclick="setSpecialty('orthopaedic clinic',this)">🦴 Orthopaedic</button>
+                <button class="spec-chip" onclick="setSpecialty('paediatrician clinic',this)">👶 Paediatrician</button>
+                <button class="spec-chip" onclick="setSpecialty('dentist clinic',this)">🦷 Dentist</button>
+                <button class="spec-chip" onclick="setSpecialty('psychiatrist clinic',this)">🧠 Psychiatrist</button>
+            </div>
+            <div class="two-col">
+                <div class="option-card accent-orange">
+                    <div class="option-icon icon-orange">📍</div>
+                    <h3>Use My Location</h3>
+                    <p>Detect your location and open nearby clinics on Google Maps instantly.</p>
+                    <div class="status-msg" id="c-gpsStatus"></div><br>
+                    <button class="btn btn-orange" onclick="findByGPS('clinic','c-gpsStatus')">📍 Find Clinics Near Me</button>
+                </div>
+                <div class="option-card accent-blue">
+                    <div class="option-icon icon-blue">🗺️</div>
+                    <h3>Search by City</h3>
+                    <p>Select your state and city to find clinics in that area.</p>
+                    <button class="btn btn-blue" onclick="toggleForm('c-cityForm')">🏙️ Select State &amp; City</button>
+                    <div class="location-form" id="c-cityForm">
+                        <div>
+                            <div class="field-label">Select State</div>
+                            <select class="styled-select sel-orange" id="c-stateSelect" onchange="loadCities('c-stateSelect','c-cityWrap','c-citySelect')">
+                                <option value="">— Choose State —</option>
+                            </select>
+                        </div>
+                        <div id="c-cityWrap" style="display:none">
+                            <div class="field-label">Select City</div>
+                            <select class="styled-select sel-orange" id="c-citySelect"><option value="">— Choose City —</option></select>
+                        </div>
+                        <button class="btn btn-orange" onclick="findByCity('c-stateSelect','c-citySelect','c-cityStatus','clinic')">🔍 Show on Map</button>
+                        <div class="status-msg" id="c-cityStatus"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="section-label">Browse by Specialty</div>
+            <div class="spec-cards-grid">
+                <div class="spec-card" onclick="specialtyGPS('general physician')"><span class="si">🩺</span><div class="sn">General Physician</div><div class="sd">Fever, cold, checkups</div></div>
+                <div class="spec-card" onclick="specialtyGPS('cardiologist')"><span class="si">❤️</span><div class="sn">Cardiologist</div><div class="sd">Heart &amp; BP</div></div>
+                <div class="spec-card" onclick="specialtyGPS('dermatologist')"><span class="si">🧴</span><div class="sn">Dermatologist</div><div class="sd">Skin, hair &amp; nails</div></div>
+                <div class="spec-card" onclick="specialtyGPS('gynaecologist')"><span class="si">🌸</span><div class="sn">Gynaecologist</div><div class="sd">Women's health</div></div>
+                <div class="spec-card" onclick="specialtyGPS('orthopaedic surgeon')"><span class="si">🦴</span><div class="sn">Orthopaedic</div><div class="sd">Bones &amp; joints</div></div>
+                <div class="spec-card" onclick="specialtyGPS('paediatrician')"><span class="si">👶</span><div class="sn">Paediatrician</div><div class="sd">Child health</div></div>
+                <div class="spec-card" onclick="specialtyGPS('dentist')"><span class="si">🦷</span><div class="sn">Dentist</div><div class="sd">Oral health</div></div>
+                <div class="spec-card" onclick="specialtyGPS('psychiatrist')"><span class="si">🧠</span><div class="sn">Psychiatrist</div><div class="sd">Mental health</div></div>
+                <div class="spec-card" onclick="specialtyGPS('ophthalmologist')"><span class="si">👁️</span><div class="sn">Ophthalmologist</div><div class="sd">Eye &amp; vision</div></div>
+                <div class="spec-card" onclick="specialtyGPS('ENT specialist')"><span class="si">👂</span><div class="sn">ENT Specialist</div><div class="sd">Ear, nose, throat</div></div>
+                <div class="spec-card" onclick="specialtyGPS('neurologist')"><span class="si">🧬</span><div class="sn">Neurologist</div><div class="sd">Brain &amp; spine</div></div>
+                <div class="spec-card" onclick="specialtyGPS('diabetologist')"><span class="si">💉</span><div class="sn">Diabetologist</div><div class="sd">Diabetes &amp; thyroid</div></div>
+            </div>
+            <div class="info-strip">
+                <div class="info-item"><span>🆘</span><div><strong>Emergency</strong>Call 112 for ambulance across India.</div></div>
+                <div class="info-item"><span>📞</span><div><strong>Health Helpline</strong>Dial 104 for free advice.</div></div>
+                <div class="info-item"><span>📋</span><div><strong>Tip</strong>Carry previous reports when visiting a specialist.</div></div>
+            </div>
+        </div>
+
+        <!-- ════════════════ PANEL — PHARMACIES ════════════════ -->
+        <div class="service-panel" id="panel-pharmacy">
+            <div class="two-col">
+                <div class="option-card accent-green">
+                    <div class="option-icon icon-green">📍</div>
+                    <h3>Use My Location</h3>
+                    <p>Automatically detect your location and open nearby pharmacies on Google Maps.</p>
+                    <div class="status-msg" id="p-gpsStatus"></div><br>
+                    <button class="btn btn-green" onclick="findByGPS('pharmacy','p-gpsStatus')">📍 Find Pharmacies Near Me</button>
+                </div>
+                <div class="option-card accent-blue">
+                    <div class="option-icon icon-blue">🗺️</div>
+                    <h3>Search by City</h3>
+                    <p>Select your state and city to find pharmacies in that area.</p>
+                    <button class="btn btn-blue" onclick="toggleForm('p-cityForm')">🏙️ Select State &amp; City</button>
+                    <div class="location-form" id="p-cityForm">
+                        <div>
+                            <div class="field-label">Select State</div>
+                            <select class="styled-select sel-green" id="p-stateSelect" onchange="loadCities('p-stateSelect','p-cityWrap','p-citySelect')">
+                                <option value="">— Choose State —</option>
+                            </select>
+                        </div>
+                        <div id="p-cityWrap" style="display:none">
+                            <div class="field-label">Select City</div>
+                            <select class="styled-select sel-green" id="p-citySelect"><option value="">— Choose City —</option></select>
+                        </div>
+                        <button class="btn btn-green" onclick="findByCity('p-stateSelect','p-citySelect','p-cityStatus','pharmacy')">🔍 Show on Map</button>
+                        <div class="status-msg" id="p-cityStatus"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="info-strip">
+                <div class="info-item"><span>🆘</span><div><strong>Emergency</strong>Call 112 for emergency medical help.</div></div>
+                <div class="info-item"><span>🕐</span><div><strong>24/7 Pharmacies</strong>Search "24 hour pharmacy near me" for round-the-clock access.</div></div>
+                <div class="info-item"><span>ℹ️</span><div><strong>Note</strong>Always carry your prescription for prescription medicines.</div></div>
+            </div>
+        </div>
+
+        <!-- ════════════════ PANEL — DIAGNOSTIC LABS ════════════════ -->
+        <div class="service-panel" id="panel-lab">
+            <div class="two-col">
+                <div class="option-card accent-purple">
+                    <div class="option-icon icon-purple">📍</div>
+                    <h3>Use My Location</h3>
+                    <p>Automatically detect your location and open nearby diagnostic labs on Google Maps.</p>
+                    <div class="status-msg" id="l-gpsStatus"></div><br>
+                    <button class="btn btn-purple" onclick="findByGPS('lab','l-gpsStatus')">📍 Find Labs Near Me</button>
+                </div>
+                <div class="option-card accent-blue">
+                    <div class="option-icon icon-blue">🗺️</div>
+                    <h3>Search by City</h3>
+                    <p>Select your state and city to find diagnostic labs in that area.</p>
+                    <button class="btn btn-blue" onclick="toggleForm('l-cityForm')">🏙️ Select State &amp; City</button>
+                    <div class="location-form" id="l-cityForm">
+                        <div>
+                            <div class="field-label">Select State</div>
+                            <select class="styled-select sel-purple" id="l-stateSelect" onchange="loadCities('l-stateSelect','l-cityWrap','l-citySelect')">
+                                <option value="">— Choose State —</option>
+                            </select>
+                        </div>
+                        <div id="l-cityWrap" style="display:none">
+                            <div class="field-label">Select City</div>
+                            <select class="styled-select sel-purple" id="l-citySelect"><option value="">— Choose City —</option></select>
+                        </div>
+                        <button class="btn btn-purple" onclick="findByCity('l-stateSelect','l-citySelect','l-cityStatus','lab')">🔍 Show on Map</button>
+                        <div class="status-msg" id="l-cityStatus"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="section-label">Common Tests Available</div>
+            <div class="tests-grid">
+                <div class="test-chip"><span class="ti">🩸</span><div class="tn">Blood Test</div><div class="td">CBC, LFT, RFT</div></div>
+                <div class="test-chip"><span class="ti">🫀</span><div class="tn">Cardiac Panel</div><div class="td">ECG, Echo</div></div>
+                <div class="test-chip"><span class="ti">🦠</span><div class="tn">Pathology</div><div class="td">Culture, Biopsy</div></div>
+                <div class="test-chip"><span class="ti">📷</span><div class="tn">Radiology</div><div class="td">X-Ray, MRI, CT</div></div>
+                <div class="test-chip"><span class="ti">🧬</span><div class="tn">Genetics</div><div class="td">DNA, Chromosome</div></div>
+                <div class="test-chip"><span class="ti">🩺</span><div class="tn">Thyroid</div><div class="td">T3, T4, TSH</div></div>
+                <div class="test-chip"><span class="ti">💉</span><div class="tn">Diabetes</div><div class="td">HbA1c, Glucose</div></div>
+                <div class="test-chip"><span class="ti">🧪</span><div class="tn">Urine Test</div><div class="td">Routine, Culture</div></div>
+            </div>
+            <div class="info-strip">
+                <div class="info-item"><span>📋</span><div><strong>Tip</strong>Carry your doctor's prescription and previous reports.</div></div>
+                <div class="info-item"><span>⏰</span><div><strong>Fasting</strong>Many blood tests require 8–12 hours fasting. Check beforehand.</div></div>
+                <div class="info-item"><span>🏆</span><div><strong>Known Labs</strong>Dr. Lal PathLabs, SRL, Thyrocare, Metropolis.</div></div>
+            </div>
+        </div>
+
+    </div><!-- end wrap -->
+</div><!-- end main -->
+
+<script>
+const CITY_DATA = {
+    "Andhra Pradesh":["Visakhapatnam","Vijayawada","Guntur","Tirupati","Nellore","Kurnool","Rajahmundry"],
+    "Arunachal Pradesh":["Itanagar","Naharlagun","Pasighat"],
+    "Assam":["Guwahati","Silchar","Dibrugarh","Jorhat","Tezpur"],
+    "Bihar":["Patna","Gaya","Bhagalpur","Muzaffarpur","Darbhanga"],
+    "Chhattisgarh":["Raipur","Bhilai","Bilaspur","Korba","Durg"],
+    "Delhi":["New Delhi","Dwarka","Rohini","Saket","Karol Bagh","Janakpuri","Connaught Place"],
+    "Goa":["Panaji","Margao","Vasco da Gama","Mapusa"],
+    "Gujarat":["Ahmedabad","Surat","Vadodara","Rajkot","Bhavnagar","Gandhinagar","Jamnagar"],
+    "Haryana":["Faridabad","Gurgaon","Panipat","Ambala","Rohtak","Karnal","Hisar"],
+    "Himachal Pradesh":["Shimla","Dharamshala","Solan","Mandi","Kullu"],
+    "Jharkhand":["Ranchi","Jamshedpur","Dhanbad","Bokaro","Hazaribagh"],
+    "Karnataka":["Bengaluru","Mysuru","Mangaluru","Hubli","Belagavi","Davangere","Kalaburagi"],
+    "Kerala":["Thiruvananthapuram","Kochi","Kozhikode","Thrissur","Kollam","Palakkad","Kannur"],
+    "Madhya Pradesh":["Bhopal","Indore","Jabalpur","Gwalior","Ujjain","Sagar","Ratlam"],
+    "Maharashtra":["Mumbai","Pune","Nagpur","Nashik","Thane","Aurangabad","Solapur","Kolhapur","Amravati"],
+    "Manipur":["Imphal","Thoubal","Churachandpur"],
+    "Meghalaya":["Shillong","Tura","Jowai"],
+    "Mizoram":["Aizawl","Lunglei"],
+    "Nagaland":["Kohima","Dimapur","Mokokchung"],
+    "Odisha":["Bhubaneswar","Cuttack","Rourkela","Sambalpur","Puri","Berhampur"],
+    "Punjab":["Ludhiana","Amritsar","Jalandhar","Patiala","Bathinda","Mohali"],
+    "Rajasthan":["Jaipur","Jodhpur","Kota","Udaipur","Ajmer","Bikaner","Alwar"],
+    "Sikkim":["Gangtok","Namchi"],
+    "Tamil Nadu":["Chennai","Coimbatore","Madurai","Tiruchirappalli","Salem","Tirunelveli","Vellore","Erode"],
+    "Telangana":["Hyderabad","Warangal","Nizamabad","Karimnagar","Khammam","Ramagundam"],
+    "Tripura":["Agartala","Udaipur","Dharmanagar"],
+    "Uttar Pradesh":["Lucknow","Kanpur","Agra","Varanasi","Meerut","Allahabad","Ghaziabad","Noida","Bareilly","Aligarh"],
+    "Uttarakhand":["Dehradun","Haridwar","Roorkee","Haldwani","Rishikesh","Nainital"],
+    "West Bengal":["Kolkata","Howrah","Durgapur","Asansol","Siliguri","Bardhaman","Malda"]
+};
+
+const SERVICE_KW = {
+    hospital : 'hospital',
+    pharmacy : 'pharmacy medical store',
+    lab      : 'diagnostic lab pathology'
+};
+
+let clinicSpecialty = 'doctor clinic';
+
+(function populateStates() {
+    const states = Object.keys(CITY_DATA).sort();
+    ['h-stateSelect','c-stateSelect','p-stateSelect','l-stateSelect'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        states.forEach(function(s) {
+            var o = document.createElement('option');
+            o.value = s; o.textContent = s;
+            el.appendChild(o);
+        });
+    });
+})();
+
+function switchService(svc) {
+    var services = ['hospital','clinic','pharmacy','lab'];
+    services.forEach(function(s) {
+        document.getElementById('panel-' + s).classList.remove('show');
+        var tab = document.getElementById('tab-' + s);
+        tab.classList.remove('active-hospital','active-clinic','active-pharmacy','active-lab');
+    });
+    document.getElementById('panel-' + svc).classList.add('show');
+    document.getElementById('tab-' + svc).classList.add('active-' + svc);
+}
+
+function toggleForm(id) {
+    document.getElementById(id).classList.toggle('show');
+}
+
+function loadCities(stateId, wrapId, cityId) {
+    var state = document.getElementById(stateId).value;
+    var wrap  = document.getElementById(wrapId);
+    var cs    = document.getElementById(cityId);
+    cs.innerHTML = '<option value="">— Choose City —</option>';
+    if (state && CITY_DATA[state]) {
+        CITY_DATA[state].forEach(function(c) {
+            var o = document.createElement('option');
+            o.value = c; o.textContent = c;
+            cs.appendChild(o);
+        });
+        wrap.style.display = 'block';
+    } else {
+        wrap.style.display = 'none';
+    }
+}
+
+function setSpecialty(spec, btn) {
+    clinicSpecialty = spec;
+    document.querySelectorAll('.spec-chip').forEach(function(c) { c.classList.remove('active'); });
+    btn.classList.add('active');
+}
+
+function findByGPS(svc, statusId) {
+    var s = document.getElementById(statusId);
+    if (!navigator.geolocation) {
+        s.textContent = 'Geolocation not supported.';
+        s.className = 'status-msg error';
+        return;
+    }
+    s.textContent = 'Detecting location...';
+    s.className = 'status-msg';
+    var kw = (svc === 'clinic') ? clinicSpecialty : SERVICE_KW[svc];
+    navigator.geolocation.getCurrentPosition(
+        function(pos) {
+            s.textContent = 'Location found! Opening Maps...';
+            s.className = 'status-msg success';
+            window.open('https://www.google.com/maps/search/' + encodeURIComponent(kw) + '/@' + pos.coords.latitude + ',' + pos.coords.longitude + ',15z','_blank');
+        },
+        function() {
+            s.textContent = 'Location access denied. Please allow location permission.';
+            s.className = 'status-msg error';
+        }
+    );
+}
+
+function findByCity(stateId, cityId, statusId, svc) {
+    var state = document.getElementById(stateId).value;
+    var city  = document.getElementById(cityId).value;
+    var s     = document.getElementById(statusId);
+    if (!state) { s.textContent = 'Please select a state.'; s.className = 'status-msg error'; return; }
+    if (!city)  { s.textContent = 'Please select a city.';  s.className = 'status-msg error'; return; }
+    var kw = (svc === 'clinic') ? clinicSpecialty : SERVICE_KW[svc];
+    s.textContent = 'Opening ' + kw + ' in ' + city + '...';
+    s.className = 'status-msg success';
+    window.open('https://www.google.com/maps/search/' + encodeURIComponent(kw + ' in ' + city + ' ' + state + ' India'),'_blank');
+}
+
+function specialtyGPS(spec) {
+    clinicSpecialty = spec + ' clinic';
+    var s = document.getElementById('c-gpsStatus');
+    if (navigator.geolocation) {
+        s.textContent = 'Finding ' + spec + ' clinics...';
+        s.className = 'status-msg';
+        navigator.geolocation.getCurrentPosition(
+            function(pos) {
+                s.textContent = 'Opening Google Maps...';
+                s.className = 'status-msg success';
+                window.open('https://www.google.com/maps/search/' + encodeURIComponent(spec + ' near me') + '/@' + pos.coords.latitude + ',' + pos.coords.longitude + ',15z','_blank');
+            },
+            function() {
+                window.open('https://www.google.com/maps/search/' + encodeURIComponent(spec + ' clinic India'),'_blank');
+            }
+        );
+    } else {
+        window.open('https://www.google.com/maps/search/' + encodeURIComponent(spec + ' clinic India'),'_blank');
+    }
+}
+
+(function checkTabParam() {
+    var params = new URLSearchParams(window.location.search);
+    var tab = params.get('tab');
+    if (tab && ['hospital','clinic','pharmacy','lab'].indexOf(tab) !== -1) {
+        switchService(tab);
+    }
+})();
+</script>
+
+<!-- ✅ SIRF EK BAAR — Hamburger JS -->
+<script>
+(function(){
+    function getSidebar(){ return document.querySelector('.sidebar'); }
+    function getOverlay(){ return document.getElementById('sidebarOverlay'); }
+    function getBtn()    { return document.getElementById('hamburgerBtn'); }
+
+    window.toggleSidebar = function(){
+        var s=getSidebar(), o=getOverlay(), b=getBtn();
+        if(!s) return;
+        if(s.classList.contains('mobile-open')){
+            window.closeSidebar();
+        } else {
+            s.style.display = 'flex';
+            s.style.flexDirection = 'column';
+            setTimeout(function(){
+                s.classList.add('mobile-open');
+            }, 10);
+            if(o){ o.style.display='block'; setTimeout(function(){ o.classList.add('show'); }, 20); }
+            if(b) b.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+    };
+
+    window.closeSidebar = function(){
+        var s=getSidebar(), o=getOverlay(), b=getBtn();
+        if(s){
+            s.classList.remove('mobile-open');
+            setTimeout(function(){
+                if(!s.classList.contains('mobile-open')){
+                    s.style.display = '';
+                    s.style.flexDirection = '';
+                }
+            }, 350);
+        }
+        if(o){ o.classList.remove('show'); setTimeout(function(){ o.style.display='none'; }, 300); }
+        if(b) b.classList.remove('open');
+        document.body.style.overflow = '';
+    };
+
+    document.addEventListener('DOMContentLoaded', function(){
+        var o = getOverlay();
+        if(o) o.style.display = 'none';
+        var sb = getSidebar();
+        if(sb){
+            sb.addEventListener('click', function(e){
+                if(e.target.tagName === 'A') window.closeSidebar();
+            });
+        }
+    });
+
+    document.addEventListener('keydown', function(e){
+        if(e.key === 'Escape') window.closeSidebar();
+    });
+})();
+</script>
+</body>
+</html>

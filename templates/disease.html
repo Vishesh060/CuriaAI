@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="/static/mobile_fix.css">
+    <title>Disease Library — Smart Health</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal: #0fcfb0; --teal-dim: rgba(15,207,176,0.12);
+            --blue: #3b82f6; --blue-dim: rgba(59,130,246,0.12);
+            --purple: #a855f7; --purple-dim: rgba(168,85,247,0.12);
+            --amber: #fbbf24; --red: #f87171; --green: #22c55e;
+            --bg: #080f1a; --card: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08); --text: #e8f0fe;
+            --muted: rgba(232,240,254,0.45);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); font-family: 'Sora', sans-serif; color: var(--text); display: flex; min-height: 100vh; }
+        .sidebar { width: 210px; height: 100vh; background: rgba(8,15,26,0.98); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; z-index: 100; overflow-y: auto; }
+        .sidebar-logo { font-family: 'DM Serif Display', serif; font-size: 17px; color: var(--teal); padding: 28px 24px 24px; border-bottom: 1px solid var(--border); }
+        .sidebar-logo span { display: block; font-family: 'Sora', sans-serif; font-size: 10px; font-weight: 300; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 3px; }
+        .sidebar-nav { flex: 1; display: flex; flex-direction: column; padding: 16px 0; gap: 2px; }
+        .nav-section { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(232,240,254,0.2); padding: 12px 24px 6px; }
+        .sidebar a { display: flex; align-items: center; gap: 10px; padding: 11px 24px; color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 400; border-left: 2px solid transparent; transition: all 0.25s ease; }
+        .sidebar a:hover { color: var(--text); background: rgba(15,207,176,0.06); border-left-color: var(--teal); }
+        .sidebar a.active { color: var(--teal); background: var(--teal-dim); border-left-color: var(--teal); font-weight: 600; }
+        .sidebar a.logout { color: rgba(248,113,113,0.7); }
+        .sidebar a.logout:hover { color: #f87171; background: rgba(248,113,113,0.07); border-left-color: #f87171; }
+        .main { margin-left: 210px; flex: 1; min-height: 100vh; background: radial-gradient(ellipse at 80% 5%, rgba(15,207,176,0.05) 0%, transparent 50%), radial-gradient(ellipse at 5% 85%, rgba(168,85,247,0.05) 0%, transparent 50%); }
+        .topbar { padding: 18px 40px; border-bottom: 1px solid var(--border); background: rgba(8,15,26,0.7); backdrop-filter: blur(16px); position: sticky; top: 0; z-index: 50; }
+        .topbar h2 { font-size: 15px; font-weight: 600; color: var(--text); }
+        .topbar p  { font-size: 12px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+        .wrap { padding: 40px 40px 80px; max-width: 1100px; }
+        .hero { margin-bottom: 32px; animation: fadeUp 0.6s ease both; }
+        .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); background: var(--teal-dim); border: 1px solid rgba(15,207,176,0.2); border-radius: 20px; padding: 5px 14px; margin-bottom: 18px; }
+        .hero h1 { font-family: 'DM Serif Display', serif; font-size: clamp(28px, 3.5vw, 44px); font-weight: 400; line-height: 1.2; background: linear-gradient(135deg, #e8f0fe 0%, #0fcfb0 50%, #3b82f6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 10px; }
+        .hero p { font-size: 15px; color: var(--muted); font-weight: 300; max-width: 560px; line-height: 1.7; }
+        .warning-banner { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px; background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: 14px; margin-bottom: 28px; animation: fadeUp 0.6s 0.05s ease both; position: relative; overflow: hidden; }
+        .warning-banner::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #fbbf24, #f97316, transparent); }
+        .warn-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+        .warn-text { font-size: 13px; color: rgba(251,191,36,0.85); font-weight: 400; line-height: 1.6; }
+        .warn-text strong { color: #fbbf24; font-weight: 700; }
+        .search-card { background: var(--card); border: 1px solid rgba(15,207,176,0.2); border-radius: 20px; padding: 28px; margin-bottom: 24px; position: relative; overflow: hidden; animation: fadeUp 0.6s 0.1s ease both; }
+        .search-card::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%; height: 1px; background: linear-gradient(90deg, transparent, rgba(15,207,176,0.5), transparent); }
+        .search-row { display: flex; gap: 10px; align-items: stretch; }
+        .dis-input { flex: 1; padding: 14px 18px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 15px; font-family: 'Sora', sans-serif; outline: none; transition: all 0.3s; }
+        .dis-input:focus { border-color: rgba(15,207,176,0.5); background: rgba(15,207,176,0.04); box-shadow: 0 0 0 3px rgba(15,207,176,0.1); }
+        .dis-input::placeholder { color: rgba(232,240,254,0.2); }
+        .search-btn { padding: 14px 28px; background: linear-gradient(135deg, #0fcfb0, #3b82f6); border: none; border-radius: 12px; color: #fff; font-size: 14px; font-weight: 700; font-family: 'Sora', sans-serif; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 18px rgba(15,207,176,0.25); position: relative; overflow: hidden; white-space: nowrap; }
+        .search-btn::after { content: ''; position: absolute; top: 0; left: -100%; width: 60%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent); transform: skewX(-20deg); animation: shimmer 2.5s infinite; }
+        @keyframes shimmer { 0%{left:-100%} 60%,100%{left:150%} }
+        .search-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(15,207,176,0.35); }
+        .quick-diseases { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+        .quick-chip { padding: 6px 14px; border-radius: 20px; background: rgba(15,207,176,0.07); border: 1px solid rgba(15,207,176,0.2); color: #5eead4; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'Sora', sans-serif; }
+        .quick-chip:hover { background: rgba(15,207,176,0.15); border-color: rgba(15,207,176,0.4); transform: translateY(-1px); }
+        .ai-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--teal); background: var(--teal-dim); border: 1px solid rgba(15,207,176,0.2); border-radius: 20px; padding: 4px 12px; margin-top: 12px; }
+        .dis-loading { display: none; text-align: center; padding: 48px 24px; color: var(--muted); }
+        .dis-loading.show { display: block; }
+        .dis-spin { display: inline-block; width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--teal); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .dis-result { display: none; animation: fadeUp 0.5s ease both; }
+        .dis-result.show { display: block; }
+        .dis-hero-card { background: linear-gradient(135deg, rgba(15,207,176,0.07), rgba(59,130,246,0.05)); border: 1px solid rgba(15,207,176,0.2); border-radius: 18px; padding: 24px 28px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px; position: relative; overflow: hidden; }
+        .dis-hero-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #0fcfb0, #3b82f6, transparent); }
+        .dis-icon-big { width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(135deg, #0fcfb0, #3b82f6); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; box-shadow: 0 8px 24px rgba(15,207,176,0.25); }
+        .dis-hero-info h2 { font-family: 'DM Serif Display', serif; font-size: 26px; font-weight: 400; margin-bottom: 4px; }
+        .dis-hero-info .dis-category { font-size: 12px; color: #5eead4; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
+        .dis-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+        .dis-tag { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .dis-tag.common  { background: rgba(34,197,94,0.1);  color: var(--green);  border: 1px solid rgba(34,197,94,0.2); }
+        .dis-tag.serious { background: rgba(248,113,113,0.1);color: var(--red);    border: 1px solid rgba(248,113,113,0.2); }
+        .dis-tag.chronic { background: rgba(251,191,36,0.1); color: var(--amber);  border: 1px solid rgba(251,191,36,0.2); }
+        .dis-tag.info    { background: var(--blue-dim);      color: #93c5fd;       border: 1px solid rgba(59,130,246,0.2); }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        .info-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: border-color 0.25s, transform 0.25s; }
+        .info-card:hover { border-color: rgba(15,207,176,0.2); transform: translateY(-2px); }
+        .info-card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.02); }
+        .info-card-icon { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+        .ic-teal   { background: var(--teal-dim); } .ic-blue { background: var(--blue-dim); }
+        .ic-green  { background: rgba(34,197,94,0.12); } .ic-amber { background: rgba(251,191,36,0.12); }
+        .ic-purple { background: var(--purple-dim); } .ic-red { background: rgba(248,113,113,0.12); }
+        .info-card-header h3 { font-size: 13px; font-weight: 600; color: var(--text); }
+        .info-card-header p  { font-size: 10px; color: var(--muted); font-weight: 300; margin-top: 1px; }
+        .info-card-body { padding: 16px 18px; }
+        .dot-list { display: flex; flex-direction: column; gap: 8px; }
+        .dot-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--text); font-weight: 300; line-height: 1.55; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+        .dot-teal { background: var(--teal); } .dot-red { background: var(--red); }
+        .dot-amber { background: var(--amber); } .dot-green { background: var(--green); }
+        .dot-blue { background: var(--blue); } .dot-purple { background: var(--purple); }
+        .severity-bar-wrap { margin-bottom: 16px; }
+        .severity-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .severity-bar { height: 8px; border-radius: 10px; background: rgba(255,255,255,0.06); overflow: hidden; }
+        .severity-fill { height: 100%; border-radius: 10px; transition: width 1s ease; }
+        .sev-low      { background: linear-gradient(90deg, #22c55e, #4ade80); }
+        .sev-moderate { background: linear-gradient(90deg, #fbbf24, #f97316); }
+        .sev-high     { background: linear-gradient(90deg, #f87171, #ef4444); }
+        .sev-critical { background: linear-gradient(90deg, #dc2626, #991b1b); }
+        .stage-list { display: flex; flex-direction: column; gap: 10px; }
+        .stage-item { display: flex; gap: 14px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.02); }
+        .stage-num { width: 24px; height: 24px; border-radius: 50%; background: var(--teal-dim); border: 1px solid rgba(15,207,176,0.3); color: var(--teal); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .stage-text strong { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+        .stage-text span { font-size: 12px; color: var(--muted); line-height: 1.5; font-weight: 300; }
+        .diag-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .diag-chip { padding: 7px 14px; border-radius: 10px; background: rgba(59,130,246,0.07); border: 1px solid rgba(59,130,246,0.2); color: #93c5fd; font-size: 12px; font-weight: 600; }
+        .treat-list { display: flex; flex-direction: column; gap: 10px; }
+        .treat-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 10px; background: rgba(15,207,176,0.04); border: 1px solid rgba(15,207,176,0.12); }
+        .treat-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+        .treat-text strong { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+        .treat-text span { font-size: 12px; color: var(--muted); font-weight: 300; line-height: 1.5; }
+        .prev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .prev-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(34,197,94,0.05); border: 1px solid rgba(34,197,94,0.15); font-size: 12.5px; color: var(--text); font-weight: 300; }
+        .prev-item span { font-size: 16px; flex-shrink: 0; }
+        .risk-list { display: flex; flex-direction: column; gap: 8px; }
+        .risk-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(248,113,113,0.04); border: 1px solid rgba(248,113,113,0.12); font-size: 13px; color: rgba(248,113,113,0.9); font-weight: 300; }
+        .risk-item span { font-size: 14px; flex-shrink: 0; }
+        .comp-list { display: flex; flex-direction: column; gap: 8px; }
+        .comp-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(168,85,247,0.05); border: 1px solid rgba(168,85,247,0.15); font-size: 12.5px; color: rgba(196,148,255,0.9); font-weight: 300; line-height: 1.55; }
+        .doctor-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .doc-chip { display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 12px; background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.2); color: var(--amber); font-size: 12.5px; font-weight: 600; }
+        .bottom-warning { margin-top: 20px; padding: 18px 22px; background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); border-radius: 14px; display: flex; align-items: flex-start; gap: 14px; }
+        .bottom-warning .bw-icon { font-size: 20px; flex-shrink: 0; }
+        .bottom-warning .bw-text { font-size: 13px; color: rgba(251,191,36,0.8); font-weight: 300; line-height: 1.65; }
+        .bottom-warning .bw-text strong { color: #fbbf24; font-weight: 700; }
+        .not-found { text-align: center; padding: 48px 24px; color: var(--muted); }
+        .not-found .nf-icon { font-size: 48px; display: block; margin-bottom: 14px; opacity: 0.4; }
+        .not-found h3 { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+        .not-found p  { font-size: 13px; font-weight: 300; line-height: 1.7; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    </style>
+</head>
+<body>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+        <span></span><span></span><span></span>
+    </button>
+
+<div class="sidebar">
+    <div class="sidebar-logo">
+    <span class="sidebar-logo-name">⚕ Curia</span>
+    <span class="sidebar-logo-sub">Smart Health Assist</span>
+</div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="/dashboard">🏠 Dashboard</a>
+        <a href="/chat">💬 AI Chat</a>
+        <div class="nav-section">Community</div>
+        <a href="/community">🌐 Community</a>
+        <div class="nav-section">Tools</div>
+        <a href="/bmi">📊 Smart Health Index</a>
+        <a href="/menstrual">🌸 Menstrual Tracker</a>
+        <a href="/fitness">💪 Fitness Planner</a>
+        <a href="/drug">💊 Drug Info Assistant</a>
+        <a href="/disease" class="active">🦠 Disease Library</a>
+        <a href="/health-risk">❤️ Health Risk Predictor</a>
+        <a href="/nearby">🗺️ Nearby Services</a>
+        <div class="nav-section">Account</div>
+        <a href="/profile">👤 Profile</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/logout" class="logout">🚪 Logout</a>
+    </div>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <h2>Disease Library</h2>
+        <p>Symptoms, causes, diagnosis, treatment and prevention for any disease</p>
+    </div>
+    <div class="wrap">
+        <div class="hero">
+            <div class="eyebrow">🦠 Health Encyclopedia</div>
+            <h1>Disease Library</h1>
+            <p>Search any disease or condition to instantly learn its symptoms, causes, diagnosis, treatment, and prevention.</p>
+        </div>
+
+        <div class="warning-banner">
+            <span class="warn-icon">⚠️</span>
+            <div class="warn-text">
+                <strong>For Educational Purposes Only.</strong> This information does not replace professional medical diagnosis or advice. If you are experiencing symptoms, <strong>consult a licensed doctor immediately.</strong>
+            </div>
+        </div>
+
+        <div class="search-card">
+            <div style="font-size:14px;font-weight:600;margin-bottom:6px;">🔍 Search Any Disease or Condition</div>
+            <div style="font-size:12px;color:var(--muted);font-weight:300;margin-bottom:16px;">Type any disease name and press Enter or click Search</div>
+            <div class="search-row">
+                <input type="text" class="dis-input" id="disInput"
+                    placeholder="e.g. Diabetes, Appendicitis, Chickenpox, Arthritis..."
+                    onkeydown="if(event.key==='Enter') searchDisease()">
+                <button class="search-btn" onclick="searchDisease()">🔍 Search</button>
+            </div>
+            <div class="ai-badge">✨ AI Powered — Search any disease, not just listed ones</div>
+            <div class="quick-diseases" style="margin-top:14px;">
+                <span class="quick-chip" onclick="quickSearch('Diabetes')">🩸 Diabetes</span>
+                <span class="quick-chip" onclick="quickSearch('Hypertension')">💓 Hypertension</span>
+                <span class="quick-chip" onclick="quickSearch('Asthma')">🫁 Asthma</span>
+                <span class="quick-chip" onclick="quickSearch('Dengue')">🦟 Dengue</span>
+                <span class="quick-chip" onclick="quickSearch('Malaria')">🦟 Malaria</span>
+                <span class="quick-chip" onclick="quickSearch('Typhoid')">🌡️ Typhoid</span>
+                <span class="quick-chip" onclick="quickSearch('Tuberculosis')">🫁 TB</span>
+                <span class="quick-chip" onclick="quickSearch('Anemia')">🩸 Anemia</span>
+                <span class="quick-chip" onclick="quickSearch('PCOS')">🌸 PCOS</span>
+                <span class="quick-chip" onclick="quickSearch('Migraine')">🧠 Migraine</span>
+                <span class="quick-chip" onclick="quickSearch('Appendicitis')">🏥 Appendicitis</span>
+                <span class="quick-chip" onclick="quickSearch('Arthritis')">🦴 Arthritis</span>
+            </div>
+        </div>
+
+        <div class="dis-loading" id="disLoading">
+            <div class="dis-spin"></div>
+            <p style="font-size:13px;font-weight:300;">Loading disease information from AI...</p>
+        </div>
+
+        <div class="dis-result" id="disResult">
+            <div id="disContent"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleSidebar(){var s=document.querySelector('.sidebar'),o=document.getElementById('sidebarOverlay'),b=document.getElementById('hamburgerBtn');if(!s)return;if(s.classList.contains('mobile-open')){closeSidebar();}else{s.style.display='flex';s.style.flexDirection='column';setTimeout(function(){s.classList.add('mobile-open');},10);if(o){o.style.display='block';setTimeout(function(){o.classList.add('show');},20);}if(b)b.classList.add('open');document.body.style.overflow='hidden';}}
+function closeSidebar(){var s=document.querySelector('.sidebar'),o=document.getElementById('sidebarOverlay'),b=document.getElementById('hamburgerBtn');if(s){s.classList.remove('mobile-open');setTimeout(function(){if(!s.classList.contains('mobile-open')){s.style.display='';s.style.flexDirection='';}},350);}if(o){o.classList.remove('show');setTimeout(function(){o.style.display='none';},300);}if(b)b.classList.remove('open');document.body.style.overflow='';}
+document.addEventListener('DOMContentLoaded',function(){var o=document.getElementById('sidebarOverlay');if(o)o.style.display='none';var sb=document.querySelector('.sidebar');if(sb){sb.addEventListener('click',function(e){if(e.target.tagName==='A')closeSidebar();});}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSidebar();});
+
+// ── SEARCH FUNCTION — Groq AI powered ──
+function quickSearch(disease) {
+    document.getElementById('disInput').value = disease;
+    searchDisease();
+}
+
+function searchDisease() {
+    const input = document.getElementById('disInput').value.trim();
+    if (!input) return;
+
+    document.getElementById('disResult').classList.remove('show');
+    document.getElementById('disLoading').classList.add('show');
+
+    fetch('/disease-search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ disease: input })
+    })
+    .then(r => r.json())
+    .then(res => {
+        document.getElementById('disLoading').classList.remove('show');
+        if (res.status === 'ok' && res.data && !res.data.error) {
+            document.getElementById('disContent').innerHTML = buildDiseaseHTML(res.data);
+        } else {
+            document.getElementById('disContent').innerHTML = buildNotFound(input);
+        }
+        document.getElementById('disResult').classList.add('show');
+        document.getElementById('disResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    })
+    .catch(() => {
+        document.getElementById('disLoading').classList.remove('show');
+        document.getElementById('disContent').innerHTML = buildNotFound(input);
+        document.getElementById('disResult').classList.add('show');
+    });
+}
+
+function getSeverityClass(sev) {
+    if (sev === 'low')      return 'sev-low';
+    if (sev === 'moderate') return 'sev-moderate';
+    if (sev === 'high')     return 'sev-high';
+    return 'sev-critical';
+}
+
+function buildDiseaseHTML(d) {
+    const typeMap = {
+        chronic: '<span class="dis-tag chronic">Chronic Condition</span>',
+        acute:   '<span class="dis-tag serious">Acute Infection</span>',
+    };
+    const typeLabel  = typeMap[d.type] || '<span class="dis-tag info">General</span>';
+    const alsoKnown  = (d.also_known || []).map(n => `<span class="dis-tag info">${n}</span>`).join('');
+    const sevLabel   = (d.severity||'moderate').charAt(0).toUpperCase() + (d.severity||'moderate').slice(1) + ' Severity';
+    const sevClass   = getSeverityClass(d.severity || 'moderate');
+    const sevPct     = d.severity_pct || 50;
+
+    const symptoms   = (d.symptoms||[]).map(s => `<div class="dot-item"><div class="dot dot-red"></div>${s}</div>`).join('');
+    const causes     = (d.causes||[]).map(c   => `<div class="dot-item"><div class="dot dot-amber"></div>${c}</div>`).join('');
+    const diagChips  = (d.diagnosis||[]).map(t => `<div class="diag-chip">🔬 ${t}</div>`).join('');
+    const stages     = (d.stages||[]).map((st, i) => `
+        <div class="stage-item">
+            <div class="stage-num">${i+1}</div>
+            <div class="stage-text"><strong>${st.title}</strong><span>${st.detail}</span></div>
+        </div>`).join('');
+    const treatment  = (d.treatment||[]).map(t => `
+        <div class="treat-item">
+            <span class="treat-icon">${t.icon}</span>
+            <div class="treat-text"><strong>${t.title}</strong><span>${t.detail}</span></div>
+        </div>`).join('');
+    const prevention = (d.prevention||[]).map(p => `<div class="prev-item"><span>✅</span>${p}</div>`).join('');
+    const risks      = (d.risk_factors||[]).map(r => `<div class="risk-item"><span>⚠️</span>${r}</div>`).join('');
+    const complications = (d.complications||[]).map(c => `<div class="comp-item">⚡ ${c}</div>`).join('');
+    const doctors    = (d.doctors||[]).map(doc => `<div class="doc-chip">${doc.icon} ${doc.label}</div>`).join('');
+    const icon       = d.icon || '🦠';
+
+    return `
+        <div class="dis-hero-card">
+            <div class="dis-icon-big">${icon}</div>
+            <div class="dis-hero-info">
+                <h2>${d.name}</h2>
+                <div class="dis-category">${d.category}</div>
+                <div class="dis-tags">${typeLabel}${alsoKnown}</div>
+            </div>
+        </div>
+        <div class="info-card" style="margin-bottom:16px;">
+            <div class="info-card-header">
+                <div class="info-card-icon ic-teal">📋</div>
+                <div><h3>Overview</h3><p>What is this condition?</p></div>
+            </div>
+            <div class="info-card-body">
+                <p style="font-size:13.5px;color:var(--text);font-weight:300;line-height:1.7;">${d.overview}</p>
+                <div class="severity-bar-wrap" style="margin-top:16px;">
+                    <div class="severity-label"><span>Severity</span><span>${sevLabel}</span></div>
+                    <div class="severity-bar"><div class="severity-fill ${sevClass}" style="width:${sevPct}%"></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-red">🤒</div>
+                    <div><h3>Signs & Symptoms</h3><p>What you may experience</p></div>
+                </div>
+                <div class="info-card-body"><div class="dot-list">${symptoms}</div></div>
+            </div>
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-amber">🔬</div>
+                    <div><h3>Causes</h3><p>What triggers or causes this condition</p></div>
+                </div>
+                <div class="info-card-body"><div class="dot-list">${causes}</div></div>
+            </div>
+        </div>
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-teal">📈</div>
+                    <div><h3>Stages / Progression</h3><p>How the condition develops</p></div>
+                </div>
+                <div class="info-card-body"><div class="stage-list">${stages}</div></div>
+            </div>
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-blue">🧪</div>
+                    <div><h3>Diagnosis & Tests</h3><p>How doctors confirm this condition</p></div>
+                </div>
+                <div class="info-card-body"><div class="diag-chips">${diagChips}</div></div>
+            </div>
+        </div>
+        <div class="info-card" style="margin-bottom:16px;">
+            <div class="info-card-header">
+                <div class="info-card-icon ic-green">💊</div>
+                <div><h3>Treatment Options</h3><p>Medical and lifestyle management</p></div>
+            </div>
+            <div class="info-card-body"><div class="treat-list">${treatment}</div></div>
+        </div>
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-green">🛡️</div>
+                    <div><h3>Prevention</h3><p>How to reduce your risk</p></div>
+                </div>
+                <div class="info-card-body"><div class="prev-grid">${prevention}</div></div>
+            </div>
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-amber">⚠️</div>
+                    <div><h3>Risk Factors</h3><p>Who is more susceptible</p></div>
+                </div>
+                <div class="info-card-body"><div class="risk-list">${risks}</div></div>
+            </div>
+        </div>
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-purple">⚡</div>
+                    <div><h3>Possible Complications</h3><p>If untreated or poorly managed</p></div>
+                </div>
+                <div class="info-card-body"><div class="comp-list">${complications}</div></div>
+            </div>
+            <div class="info-card">
+                <div class="info-card-header">
+                    <div class="info-card-icon ic-amber">🩺</div>
+                    <div><h3>Which Doctor to See</h3><p>Specialist for this condition</p></div>
+                </div>
+                <div class="info-card-body"><div class="doctor-chips">${doctors}</div></div>
+            </div>
+        </div>
+        <div class="bottom-warning">
+            <span class="bw-icon">⚠️</span>
+            <div class="bw-text">
+                <strong>This is general educational information only. Do not self-diagnose.</strong>
+                If you are experiencing these symptoms, consult a licensed doctor immediately. This is not a substitute for professional medical evaluation.
+            </div>
+        </div>`;
+}
+
+function buildNotFound(input) {
+    return `
+        <div class="not-found">
+            <span class="nf-icon">🦠</span>
+            <h3>Disease not found</h3>
+            <p>We couldn't find information on "<strong style="color:var(--text)">${input}</strong>".<br>
+            Try a different spelling or use the <a href="/chat" style="color:var(--teal)">AI Health Chat</a> to ask about this condition.</p>
+        </div>`;
+}
+</script>
+</body>
+</html>

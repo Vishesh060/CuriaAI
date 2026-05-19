@@ -1,0 +1,408 @@
+/* =============================================
+   CURIA SMART HEALTH ASSIST — GLOBAL CSS
+   ============================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap');
+
+/* ── RESET ── */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* ── BODY ── */
+body {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(ellipse at 30% 40%, #0d1b3e 0%, #060d1f 60%, #0a0a0a 100%);
+  perspective: 1200px;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── AMBIENT LIGHT ORBS ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(0,120,255,0.12) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(120,0,255,0.10) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── CONTAINER ── */
+.container {
+  width: 360px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 40px 36px;
+  text-align: center;
+  color: #fff;
+  position: relative;
+  z-index: 1;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 1px 0 rgba(255, 255, 255, 0.15) inset;
+  animation: cardDrop 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: transform 0.4s ease;
+}
+
+.container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  border-radius: 1px;
+}
+
+@keyframes cardDrop {
+  from { opacity: 0; transform: rotateX(30deg) translateY(-60px) scale(0.9); }
+  to   { opacity: 1; transform: rotateX(0deg) translateY(0) scale(1); }
+}
+
+/* ── TITLE ── */
+.container h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.container .subtitle {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 28px;
+  font-weight: 300;
+}
+
+/* ── INPUT GROUP ── */
+.input-group {
+  position: relative;
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.input-group label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 6px;
+}
+
+/* ── INPUT ── */
+input {
+  width: 100%;
+  padding: 13px 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  outline: none;
+  transition: all 0.3s ease;
+}
+
+input::placeholder { color: rgba(255, 255, 255, 0.2); }
+
+input:focus {
+  border-color: rgba(0, 120, 255, 0.7);
+  background: rgba(0, 100, 255, 0.08);
+  box-shadow: 0 0 0 3px rgba(0, 100, 255, 0.15), 0 2px 12px rgba(0, 0, 0, 0.2);
+  transform: translateY(-1px);
+}
+
+/* ── FORGOT LINK ── */
+.forgot { text-align: right; margin-bottom: 20px; }
+
+/* ── LINKS ── */
+a {
+  text-decoration: none;
+  color: rgba(100, 170, 255, 0.85);
+  font-size: 12px;
+  transition: color 0.2s;
+}
+a:hover { color: #fff; }
+
+/* ── BUTTON ── */
+button {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #0066ff 0%, #7700ff 100%);
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: 'Outfit', sans-serif;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 20px rgba(0, 102, 255, 0.3);
+}
+
+button::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+  transform: skewX(-20deg);
+  animation: shimmer 2.8s infinite;
+}
+
+@keyframes shimmer { 0% { left: -100%; } 60%, 100% { left: 150%; } }
+
+button:hover  { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0, 102, 255, 0.45); }
+button:active { transform: translateY(0) scale(0.98); }
+
+/* ── DIVIDER ── */
+.divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 20px 0;
+  color: rgba(255, 255, 255, 0.2); font-size: 12px;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ── SMALL TEXT ── */
+p { font-size: 13px; color: rgba(255, 255, 255, 0.4); margin-top: 4px; }
+
+
+/* ══════════════════════════════════════════════
+   CURIA — SIDEBAR LOGO STYLES
+   Add karo sabhi pages ke sidebar mein
+══════════════════════════════════════════════ */
+
+.sidebar-logo {
+  padding: 28px 24px 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 0;
+}
+
+.sidebar-logo-name {
+  font-family: 'DM Serif Display', serif;
+  font-size: 18px;
+  font-weight: 400;
+  color: #0fcfb0;
+  display: block;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-logo-sub {
+  font-family: 'Sora', sans-serif;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(15, 207, 176, 0.5);
+  display: block;
+  margin-top: 5px;
+}
+
+
+/* ══════════════════════════════════════════════
+   CURIA — HAMBURGER MENU (Mobile)
+   Works for ALL pages
+══════════════════════════════════════════════ */
+
+.hamburger-btn {
+  display: none;
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 999;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(15, 207, 176, 0.12);
+  border: 1px solid rgba(15, 207, 176, 0.3);
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  transition: background 0.25s, border-color 0.25s;
+}
+
+.hamburger-btn span {
+  display: block;
+  width: 20px;
+  height: 2px;
+  background: #0fcfb0;
+  border-radius: 2px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hamburger-btn.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.hamburger-btn.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.hamburger-btn.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 99;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  backdrop-filter: blur(2px);
+}
+
+.sidebar-overlay.show { opacity: 1; }
+
+
+/* ══════════════════════════════════════════════
+   CURIA — GLOBAL MOBILE RESPONSIVE
+   Works for ALL pages
+══════════════════════════════════════════════ */
+
+@media (max-width: 768px) {
+
+  /* ── HAMBURGER VISIBLE ── */
+  .hamburger-btn { display: flex !important; }
+
+  /* ── SIDEBAR HIDDEN BY DEFAULT (transform, NOT display:none) ── */
+  .sidebar {
+    transform: translateX(-100%) !important;
+    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    position: fixed !important;
+    z-index: 200 !important;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0) !important;
+    display: flex !important;
+  }
+
+  /* ── REMOVE LEFT MARGIN ── */
+  .main       { margin-left: 0 !important; }
+  .about-wrap { margin-left: 0 !important; padding: 20px 16px 60px !important; }
+  .bmi-wrap   { margin-left: 0 !important; padding: 20px 16px 60px !important; }
+  .wrap       { padding: 20px 16px 60px !important; }
+
+  /* ── BODY FIX ── */
+  body { display: block !important; overflow-x: hidden !important; }
+
+  /* ── TOPBAR COMPACT ── */
+  .topbar       { padding: 10px 14px 10px 62px !important; flex-wrap: wrap !important; }
+  .topbar-right { display: none !important; }
+  .topbar h2    { font-size: 14px !important; }
+  .topbar p     { font-size: 11px !important; }
+
+  /* ── ALL GRIDS → 1 COLUMN ── */
+  .calc-grid, .two-col, .main-grid, .stats-row, .tips-row,
+  .cards-grid, .quick-links, .features-grid, .exercise-grid,
+  .debloat-grid, .food-grid, .tests-row, .stat-row,
+  .info-strip { grid-template-columns: 1fr !important; }
+
+  /* ── CHAT PAGE ── */
+  .chat-layout {
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .chat-header     { padding: 8px 12px 8px 60px !important; flex-wrap: wrap !important; gap: 6px !important; }
+  .ctrl-wrap label { display: none !important; }
+  .ctrl-select     { min-width: 70px !important; font-size: 11px !important; }
+  .allergy-wrap    { display: none !important; }
+  .toggle-symptoms { padding: 6px 8px !important; font-size: 11px !important; }
+  .voice-btn       { padding: 6px 8px !important; font-size: 11px !important; }
+  .messages        { flex: 1 !important; overflow-y: auto !important; padding: 12px !important; -webkit-overflow-scrolling: touch !important; }
+  .bubble          { max-width: 88% !important; font-size: 13px !important; }
+  .msg-avatar      { width: 26px !important; height: 26px !important; }
+  .input-bar       { padding: 8px 12px 16px !important; flex-shrink: 0 !important; position: sticky !important; bottom: 0 !important; z-index: 10 !important; }
+  .input-hint      { display: none !important; }
+  .send-btn        { width: 40px !important; height: 40px !important; }
+  .typing-bubble   { padding: 0 12px 6px !important; }
+  .voice-modal     { width: 90% !important; max-width: 300px !important; }
+
+  /* ── DASHBOARD ── */
+  .dash-hero h1 { font-size: 22px !important; }
+  .stat-card    { padding: 14px 16px !important; }
+  .feature-card { padding: 18px 14px !important; }
+  .card-arrow   { display: none !important; }
+
+  /* ── BMI ── */
+  .bmi-hero h1  { font-size: 22px !important; }
+  .bmi-num      { font-size: 52px !important; }
+  .result-card  { min-height: auto !important; }
+  .range-row    { grid-template-columns: auto 1fr !important; }
+  .range-desc   { display: none !important; }
+
+  /* ── FITNESS ── */
+  .tabs      { gap: 5px !important; flex-wrap: wrap !important; }
+  .tab-btn   { padding: 7px 10px !important; font-size: 11px !important; }
+  .field-row { grid-template-columns: 1fr 1fr !important; }
+  .cal-result-grid { grid-template-columns: 1fr 1fr !important; }
+
+  /* ── COMMUNITY ── */
+  .right-col   { display: none !important; }
+  .filter-chip { padding: 5px 10px !important; font-size: 11px !important; }
+  .post-body   { font-size: 13px !important; }
+
+  /* ── ABOUT ── */
+  .about-hero h1 { font-size: 24px !important; }
+  .creator-card  { flex-direction: column !important; align-items: flex-start !important; }
+  .stat-item     { padding: 16px 14px !important; }
+
+  /* ── HOME PAGE ── */
+  .hero         { flex-direction: column !important; gap: 20px !important; }
+  .hero-visual  { display: none !important; }
+  .hero-text h1 { font-size: 26px !important; }
+  .hero-actions { flex-wrap: wrap !important; }
+  .quick-links  { grid-template-columns: repeat(3, 1fr) !important; }
+
+  /* ── NEARBY ── */
+  .option-card { padding: 22px 18px !important; }
+  .hero h1     { font-size: 22px !important; }
+
+  /* ── HEALTH STATS ── */
+  .health-stats-bar   { grid-template-columns: 1fr 1fr !important; }
+  .chart-section      { overflow-x: auto !important; }
+  .spec-cards-grid    { grid-template-columns: repeat(2, 1fr) !important; }
+  .tests-grid         { grid-template-columns: repeat(2, 1fr) !important; }
+  .phase-row          { grid-template-columns: 1fr 1fr !important; }
+  .new-features-row   { grid-template-columns: 1fr !important; }
+  .panel-layout       { grid-template-columns: 1fr !important; }
+  .map-col            { display: none !important; }
+  .form-grid          { grid-template-columns: 1fr !important; }
+}
+
+@media (max-width: 400px) {
+  .about-wrap, .bmi-wrap { padding: 14px 12px 50px !important; }
+  .wrap    { padding: 14px 12px 50px !important; }
+  .topbar  { padding: 8px 12px 8px 56px !important; }
+  .bubble  { max-width: 92% !important; font-size: 12.5px !important; }
+  .quick-links        { grid-template-columns: repeat(2, 1fr) !important; }
+  .health-stats-bar   { grid-template-columns: 1fr !important; }
+  .spec-cards-grid    { grid-template-columns: repeat(2, 1fr) !important; }
+  .phase-row          { grid-template-columns: 1fr 1fr !important; }
+}

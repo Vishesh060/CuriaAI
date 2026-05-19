@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — Curia Health</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --mint: #00e5c3; --mint2: #00b4d8; --green: #06ffa5;
+  --dark: #040d18; --card-bg: rgba(255,255,255,0.03);
+  --border: rgba(0,229,195,0.15); --text: #dff6f0;
+  --muted: rgba(223,246,240,0.45); --red: #ff5f7e;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { font-family:'Sora',sans-serif; background:var(--dark); color:var(--text); min-height:100vh; overflow-x:hidden; display:flex; flex-direction:column; }
+#bgCanvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+.toast-container {
+  position: fixed; top: 90px; right: 24px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px;
+  border-radius: 14px; min-width: 280px; max-width: 360px; font-size: 13px;
+  font-weight: 500; font-family: 'Sora', sans-serif; pointer-events: all;
+  backdrop-filter: blur(16px); box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  transform: translateX(120%); opacity: 0;
+  transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease;
+}
+.toast.show { transform: translateX(0); opacity: 1; }
+.toast.error   { background:rgba(20,6,10,0.92);  border:1px solid rgba(255,95,126,0.4); color:#ffb3c4; }
+.toast.success { background:rgba(4,18,14,0.92);  border:1px solid rgba(0,229,195,0.4);  color:var(--mint); }
+.toast.warning { background:rgba(20,14,4,0.92);  border:1px solid rgba(250,204,21,0.4); color:#fde68a; }
+.toast-icon  { font-size:18px; flex-shrink:0; margin-top:1px; }
+.toast-body  { flex:1; }
+.toast-title { font-weight:700; font-size:13px; margin-bottom:2px; }
+.toast-msg   { font-size:12px; opacity:0.8; line-height:1.5; }
+.toast-close { background:none; border:none; color:inherit; cursor:pointer; font-size:14px; opacity:0.5; padding:0; line-height:1; flex-shrink:0; transition:opacity 0.2s; margin-top:1px; }
+.toast-close:hover { opacity:1; }
+
+.flash {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,95,126,0.1); border: 1px solid rgba(255,95,126,0.3);
+  border-radius: 10px; padding: 11px 14px; font-size: 13px;
+  color: #ff8fa5; margin-bottom: 14px; font-family: 'Sora', sans-serif;
+}
+.flash::before { content:'⚠'; font-size:15px; flex-shrink:0; }
+
+input.field-error {
+  border-color: rgba(255,95,126,0.55) !important;
+  background: rgba(255,95,126,0.06) !important;
+  box-shadow: 0 0 0 3px rgba(255,95,126,0.12) !important;
+  animation: shake 0.38s ease;
+}
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 40%{transform:translateX(5px)} 60%{transform:translateX(-3px)} 80%{transform:translateX(3px)} }
+
+nav { position:fixed; top:0; left:0; right:0; z-index:100; display:flex; align-items:center; justify-content:space-between; padding:20px 60px; backdrop-filter:blur(20px); background:rgba(4,13,24,0.7); border-bottom:1px solid rgba(0,229,195,0.08); }
+.nav-logo { display:flex; align-items:center; gap:12px; font-family:'Clash Display',sans-serif; font-size:20px; font-weight:700; color:var(--text); text-decoration:none; }
+.nav-logo-icon { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,var(--mint),var(--mint2)); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 4px 20px rgba(0,229,195,0.3); }
+.nav-logo-text { display:flex; flex-direction:column; line-height:1; }
+.nav-logo-name { font-family:'Clash Display',sans-serif; font-size:18px; font-weight:700; background:linear-gradient(135deg,var(--mint),var(--mint2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.nav-logo-sub { font-size:9px; font-weight:400; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; -webkit-text-fill-color: var(--muted); }
+.nav-links { display:flex; align-items:center; gap:32px; list-style:none; }
+.nav-links a { color:var(--muted); text-decoration:none; font-size:13px; font-weight:500; transition:color 0.2s; }
+.nav-links a:hover { color:var(--mint); }
+.nav-btns { display:flex; align-items:center; gap:12px; }
+.btn-outline { padding:9px 22px; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--text); font-size:13px; font-family:'Sora',sans-serif; font-weight:500; cursor:pointer; transition:all 0.2s; text-decoration:none; }
+.btn-outline:hover { border-color:var(--mint); color:var(--mint); }
+.btn-primary { padding:9px 22px; border:none; border-radius:8px; background:linear-gradient(135deg,var(--mint),var(--mint2)); color:var(--dark); font-size:13px; font-family:'Sora',sans-serif; font-weight:700; cursor:pointer; transition:all 0.2s; text-decoration:none; box-shadow:0 4px 16px rgba(0,229,195,0.25); }
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(0,229,195,0.4); }
+
+.hero { position:relative; z-index:2; flex:1; display:grid; grid-template-columns:1fr 1fr; align-items:center; padding:120px 60px 60px; gap:60px; }
+.hero-left { max-width:560px; }
+.hero-badge { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:100px; border:1px solid rgba(0,229,195,0.25); background:rgba(0,229,195,0.07); font-size:12px; font-weight:500; color:var(--mint); margin-bottom:28px; animation:fadeSlideUp 0.8s ease both; }
+.badge-dot { width:6px; height:6px; border-radius:50%; background:var(--mint); animation:pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.7)} }
+
+.hero-title { font-family:'Clash Display',sans-serif; font-size:clamp(40px,5vw,64px); font-weight:700; line-height:1.1; margin-bottom:24px; animation:fadeSlideUp 0.8s 0.1s ease both; }
+.hero-title .line1 { color: var(--text); }
+.hero-title .line2 { background:linear-gradient(135deg,var(--mint),var(--mint2),var(--green)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.hero-title .line3 { color: var(--text); }
+
+.hero-desc { font-size:16px; line-height:1.75; color:var(--muted); font-weight:300; margin-bottom:40px; max-width:440px; animation:fadeSlideUp 0.8s 0.2s ease both; }
+.hero-desc strong { color: var(--mint); font-weight:600; }
+
+.hero-cta { display:flex; align-items:center; gap:16px; animation:fadeSlideUp 0.8s 0.3s ease both; }
+.cta-main { display:flex; align-items:center; gap:10px; padding:15px 32px; border-radius:12px; background:linear-gradient(135deg,var(--mint),var(--mint2)); color:var(--dark); font-size:15px; font-weight:700; font-family:'Sora',sans-serif; border:none; cursor:pointer; text-decoration:none; box-shadow:0 8px 32px rgba(0,229,195,0.3); transition:all 0.25s; position:relative; overflow:hidden; }
+.cta-main::before { content:''; position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent); transform:skewX(-20deg); animation:shimmer 2.8s infinite; }
+@keyframes shimmer { 0%{left:-100%} 60%,100%{left:150%} }
+.cta-main:hover { transform:translateY(-3px); box-shadow:0 16px 48px rgba(0,229,195,0.4); }
+.cta-secondary { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:14px; text-decoration:none; transition:color 0.2s; }
+.cta-secondary:hover { color:var(--mint); }
+.hero-stats { display:flex; gap:40px; margin-top:56px; padding-top:40px; border-top:1px solid var(--border); animation:fadeSlideUp 0.8s 0.4s ease both; }
+.stat-num { font-family:'Clash Display',sans-serif; font-size:30px; font-weight:700; line-height:1; }
+.stat-num span { color:var(--mint); }
+.stat-label { font-size:12px; color:var(--muted); margin-top:4px; font-weight:300; }
+@keyframes fadeSlideUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+
+.hero-right { position:relative; display:flex; align-items:center; justify-content:center; animation:fadeSlideUp 0.8s 0.2s ease both; }
+.auth-container { position:relative; width:100%; max-width:420px; perspective:1200px; }
+.auth-card { background:rgba(7,18,37,0.9); border:1px solid var(--border); border-radius:28px; padding:44px 40px; position:relative; overflow:hidden; transition:transform 0.5s ease; transform-style:preserve-3d; box-shadow:0 40px 100px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.04) inset,0 1px 0 rgba(0,229,195,0.1) inset; }
+.auth-card::before { content:''; position:absolute; top:0; left:15%; right:15%; height:1px; background:linear-gradient(90deg,transparent,var(--mint),transparent); opacity:0.5; }
+.float-el { position:absolute; border-radius:50%; pointer-events:none; animation:floatAnim ease-in-out infinite alternate; }
+.float-el-1 { width:200px; height:200px; background:radial-gradient(circle,rgba(0,229,195,0.12),transparent); top:-60px; right:-60px; animation-duration:6s; }
+.float-el-2 { width:150px; height:150px; background:radial-gradient(circle,rgba(0,180,216,0.1),transparent); bottom:-40px; left:-40px; animation-duration:8s; animation-delay:2s; }
+@keyframes floatAnim { from{transform:translate(0,0) scale(1)} to{transform:translate(15px,-15px) scale(1.1)} }
+
+.auth-tabs { display:flex; background:rgba(255,255,255,0.04); border-radius:12px; padding:4px; margin-bottom:24px; position:relative; z-index:1; }
+.tab-btn { flex:1; padding:10px; border:none; border-radius:9px; background:transparent; color:var(--muted); font-size:13px; font-weight:600; font-family:'Sora',sans-serif; cursor:pointer; transition:all 0.3s ease; }
+.tab-btn.active { background:linear-gradient(135deg,var(--mint),var(--mint2)); color:var(--dark); box-shadow:0 4px 16px rgba(0,229,195,0.3); }
+.form-panel { display:none; position:relative; z-index:1; }
+.form-panel.active { display:block; animation:panelIn 0.4s ease; }
+@keyframes panelIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+
+.auth-logo { text-align:center; margin-bottom:8px; }
+.auth-logo-icon { width:56px; height:56px; border-radius:16px; background:linear-gradient(135deg,var(--mint),var(--mint2)); display:flex; align-items:center; justify-content:center; margin:0 auto 12px; font-size:24px; box-shadow:0 8px 28px rgba(0,229,195,0.3); }
+.auth-brand { font-family:'Clash Display',sans-serif; font-size:26px; font-weight:700; background:linear-gradient(135deg,var(--mint),var(--mint2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:2px; }
+.auth-title { font-family:'Clash Display',sans-serif; font-size:16px; font-weight:500; color:var(--text); margin-bottom:4px; }
+.auth-sub { font-size:13px; color:var(--muted); font-weight:300; margin-bottom:20px; }
+
+.field { margin-bottom:14px; }
+.field label { display:flex; align-items:center; gap:4px; font-size:10px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:7px; }
+.field label .req { color:var(--red); font-size:12px; line-height:1; }
+.input-wrap { position:relative; display:flex; align-items:center; }
+.input-icon { position:absolute; left:14px; font-size:15px; pointer-events:none; opacity:0.5; z-index:1; }
+.field input { width:100%; padding:12px 44px 12px 42px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.07); border-radius:11px; color:var(--text); font-size:14px; font-family:'Sora',sans-serif; outline:none; transition:all 0.3s; }
+.field input::placeholder { color:rgba(223,246,240,0.2); }
+.field input:focus { border-color:rgba(0,229,195,0.4); background:rgba(0,229,195,0.05); box-shadow:0 0 0 3px rgba(0,229,195,0.1); transform:translateY(-1px); }
+.eye-btn { position:absolute; right:13px; background:none; border:none; cursor:pointer; padding:4px; color:var(--muted); font-size:16px; line-height:1; transition:color 0.2s,transform 0.2s; z-index:2; display:flex; align-items:center; justify-content:center; border-radius:6px; width:28px; height:28px; }
+.eye-btn:hover { color:var(--mint); transform:scale(1.15); background:rgba(0,229,195,0.08); }
+.eye-btn.visible { color:var(--mint); }
+
+.google-btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:12px 16px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:11px; color:var(--text); font-size:14px; font-weight:600; font-family:'Sora',sans-serif; text-decoration:none; cursor:pointer; transition:all 0.25s; position:relative; z-index:1; margin-bottom:4px; }
+.google-btn:hover { background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.22); transform:translateY(-1px); box-shadow:0 8px 24px rgba(0,0,0,0.3); }
+.or-divider { display:flex; align-items:center; gap:10px; margin:14px 0; position:relative; z-index:1; }
+.or-divider::before,.or-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+.or-divider span { font-size:11px; color:var(--muted); white-space:nowrap; font-weight:300; }
+.submit-btn { width:100%; padding:13px; border:none; border-radius:12px; background:linear-gradient(135deg,var(--mint),var(--mint2)); color:var(--dark); font-size:15px; font-weight:700; font-family:'Sora',sans-serif; cursor:pointer; margin-top:6px; position:relative; overflow:hidden; transition:transform 0.2s,box-shadow 0.2s; box-shadow:0 4px 20px rgba(0,229,195,0.28); }
+.submit-btn::after { content:''; position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent); transform:skewX(-20deg); animation:shimmer 2.6s infinite; }
+.submit-btn:hover { transform:translateY(-2px); box-shadow:0 8px 32px rgba(0,229,195,0.45); }
+.submit-btn:active { transform:scale(0.98); }
+.helper-row { display:flex; justify-content:flex-end; margin-top:-6px; margin-bottom:8px; }
+.helper-link { font-size:11px; color:var(--mint); text-decoration:none; opacity:0.7; }
+.terms-note { font-size:11px; color:rgba(223,246,240,0.22); line-height:1.5; margin-top:12px; text-align:center; }
+.bottom-link { text-align:center; margin-top:16px; font-size:13px; color:var(--muted); font-weight:300; position:relative; z-index:1; }
+.bottom-link a { color:var(--mint); font-weight:600; text-decoration:none; }
+.strength-wrap { margin-top:6px; }
+.strength-track { height:3px; background:rgba(255,255,255,0.07); border-radius:3px; overflow:hidden; }
+.strength-fill { height:100%; width:0%; border-radius:3px; transition:width 0.4s,background 0.4s; }
+.strength-label { font-size:10px; color:var(--muted); margin-top:4px; font-weight:300; }
+
+.required-legend { font-size:11px; color:var(--muted); margin-bottom:14px; position:relative; z-index:1; }
+.required-legend .star { color:var(--red); font-weight:700; }
+
+.val-banner { display:none; align-items:center; gap:10px; padding:11px 14px; border-radius:10px; font-size:12.5px; font-weight:500; margin-bottom:14px; position:relative; z-index:1; animation:valPop 0.3s cubic-bezier(0.34,1.56,0.64,1) both; }
+@keyframes valPop { from{opacity:0;transform:scale(0.94) translateY(-4px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.val-banner.error  { background:rgba(255,95,126,0.1); border:1px solid rgba(255,95,126,0.3); color:#ff8fa5; }
+.val-banner.show   { display:flex; }
+.val-close { margin-left:auto; background:none; border:none; color:inherit; cursor:pointer; font-size:14px; opacity:0.6; padding:0 2px; line-height:1; flex-shrink:0; transition:opacity 0.2s; }
+.val-close:hover { opacity:1; }
+
+.deco-cards { position:absolute; inset:0; pointer-events:none; }
+.deco-card { position:absolute; background:rgba(7,18,37,0.92); border:1px solid var(--border); border-radius:16px; padding:14px 18px; backdrop-filter:blur(12px); box-shadow:0 20px 60px rgba(0,0,0,0.4); animation:floatCard ease-in-out infinite alternate; }
+.deco-card-1 { top:10%; left:-30%; width:180px; animation-duration:5s; }
+.deco-card-2 { bottom:15%; right:-25%; width:160px; animation-duration:6s; animation-delay:1.5s; }
+@keyframes floatCard { from{transform:translateY(0) rotate(-2deg)} to{transform:translateY(-14px) rotate(1deg)} }
+.deco-card-label { font-size:10px; color:var(--muted); font-weight:500; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:6px; }
+.deco-card-value { font-family:'Clash Display',sans-serif; font-size:22px; font-weight:700; color:var(--text); line-height:1; }
+.deco-card-sub { font-size:11px; color:var(--mint); margin-top:2px; font-weight:300; }
+.deco-card-icon { font-size:20px; margin-bottom:4px; }
+.pulse-ring { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--green); }
+.pulse-dot { width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse 1.5s ease-in-out infinite; }
+
+.features { position:relative; z-index:2; padding:100px 60px; text-align:center; }
+.section-badge { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:100px; border:1px solid var(--border); background:rgba(0,229,195,0.06); font-size:12px; font-weight:500; color:var(--mint); margin-bottom:20px; }
+.section-title { font-family:'Clash Display',sans-serif; font-size:clamp(28px,4vw,48px); font-weight:700; line-height:1.15; margin-bottom:16px; }
+.section-title span { background:linear-gradient(135deg,var(--mint),var(--green)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.section-desc { font-size:16px; color:var(--muted); font-weight:300; max-width:500px; margin:0 auto 60px; line-height:1.7; }
+.features-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; max-width:1100px; margin:0 auto; }
+.feature-card { background:var(--card-bg); border:1px solid var(--border); border-radius:20px; padding:32px 28px; text-align:left; position:relative; overflow:hidden; transition:transform 0.3s,border-color 0.3s,box-shadow 0.3s; }
+.feature-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--grad); opacity:0; transition:opacity 0.3s; }
+.feature-card:hover { transform:translateY(-6px); border-color:rgba(0,229,195,0.3); box-shadow:0 24px 60px rgba(0,0,0,0.3),0 0 40px rgba(0,229,195,0.06); }
+.feature-card:hover::before { opacity:1; }
+.feature-icon { width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:20px; background:var(--icon-bg); }
+.feature-name { font-family:'Clash Display',sans-serif; font-size:18px; font-weight:600; color:var(--text); margin-bottom:10px; }
+.feature-desc { font-size:13px; color:var(--muted); line-height:1.7; font-weight:300; }
+.feature-card[data-color="mint"]   { --grad:linear-gradient(90deg,var(--mint),var(--mint2)); --icon-bg:rgba(0,229,195,0.1); }
+.feature-card[data-color="blue"]   { --grad:linear-gradient(90deg,#3b82f6,#8b5cf6); --icon-bg:rgba(59,130,246,0.1); }
+.feature-card[data-color="green"]  { --grad:linear-gradient(90deg,var(--green),#3b82f6); --icon-bg:rgba(6,255,165,0.08); }
+.feature-card[data-color="red"]    { --grad:linear-gradient(90deg,#ff5f7e,#ff9a3c); --icon-bg:rgba(255,95,126,0.1); }
+.feature-card[data-color="purple"] { --grad:linear-gradient(90deg,#a855f7,#3b82f6); --icon-bg:rgba(168,85,247,0.1); }
+.feature-card[data-color="teal"]   { --grad:linear-gradient(90deg,#0fcfb0,#3b82f6); --icon-bg:rgba(15,207,176,0.1); }
+
+footer {
+  position:relative; z-index:2;
+  border-top:1px solid var(--border);
+  padding:22px 60px;
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:12px;
+  background:rgba(4,13,24,0.6); backdrop-filter:blur(12px);
+}
+.footer-left { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.footer-logo { font-family:'Clash Display',sans-serif; font-size:15px; font-weight:700; background:linear-gradient(135deg,var(--mint),var(--mint2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.footer-tagline { font-size:11px; color:rgba(223,246,240,0.3); font-weight:300; font-style:italic; }
+.footer-divider { width:1px; height:14px; background:var(--border); }
+.footer-copy { font-size:12px; color:var(--muted); font-weight:300; }
+.footer-copy strong { color:var(--text); font-weight:600; }
+.footer-right { display:flex; align-items:center; gap:18px; flex-wrap:wrap; justify-content:flex-end; }
+.footer-email { display:inline-flex; align-items:center; gap:7px; color:var(--mint); font-size:12px; font-weight:500; text-decoration:none; opacity:0.72; transition:opacity 0.2s, color 0.2s; letter-spacing:0.02em; font-family:'Sora',sans-serif; }
+.footer-email:hover { opacity:1; color:#06ffa5; }
+.footer-note { font-size:11px; color:rgba(223,246,240,0.2); font-weight:300; letter-spacing:0.04em; }
+
+@media (max-width:1024px) { .hero{grid-template-columns:1fr;padding:100px 32px 60px;} .hero-right{display:none;} .features{padding:80px 32px;} .features-grid{grid-template-columns:repeat(2,1fr);} nav{padding:16px 32px;} .nav-links{display:none;} footer{padding:16px 32px;} }
+@media (max-width:768px) { nav{padding:12px 20px;} .nav-btns{gap:8px;} .btn-outline,.btn-primary{padding:7px 14px;font-size:12px;} .hero{grid-template-columns:1fr;padding:80px 20px 40px;min-height:auto;} .hero-right{display:flex !important;margin-top:0;} .hero-left{display:none;} .auth-container{max-width:100%;width:100%;perspective:none;} .auth-card{border-radius:20px;padding:28px 20px;transform:none !important;} .deco-cards{display:none;} .toast-container{top:70px;right:12px;left:12px;} .toast{max-width:100%;} footer{padding:14px 20px;flex-direction:column;align-items:flex-start;gap:8px;} .footer-right{justify-content:flex-start;} }
+@media (max-width:640px) { .features-grid{grid-template-columns:1fr;} .hero-stats{gap:24px;} }
+@media (max-width:480px) { .hero{padding:70px 16px 30px;} .auth-card{padding:24px 16px;} nav{padding:10px 16px;} .btn-outline{display:none;} }
+::-webkit-scrollbar{width:6px;} ::-webkit-scrollbar-track{background:var(--dark);} ::-webkit-scrollbar-thumb{background:rgba(0,229,195,0.2);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+<canvas id="bgCanvas"></canvas>
+
+<nav>
+  <a class="nav-logo" href="#">
+    <div class="nav-logo-icon">⚕</div>
+    <div class="nav-logo-text">
+      <span class="nav-logo-name">CURIA</span>
+      <span class="nav-logo-sub">Smart Health Assist</span>
+    </div>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="/bmi">Health Index</a></li>
+    <li><a href="/chat">AI Chat</a></li>
+    <li><a href="/about">About</a></li>
+  </ul>
+  <div class="nav-btns">
+    <a class="btn-outline" href="/login">Sign In</a>
+    <a class="btn-primary" href="/register">Get Started Free</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-badge"><div class="badge-dot"></div> Powered by Curia AI</div>
+    <h1 class="hero-title">
+      <span class="line1">Redefining Healthcare with AI</span><br>
+      <span class="line2">that Cares for You.</span>
+      <p><span class="line3">Trust Curia.</span></p>
+    </h1>
+    <p class="hero-desc"><strong>Curia</strong> is your intelligent health companion — AI-driven insights, symptom guidance, fitness planning, and 24/7 care, all in one place.</p>
+    <div class="hero-cta">
+      <a class="cta-main" href="/register">Start with Curia →</a>
+      <a class="cta-secondary" href="#features">▶ Explore Features</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item"><div class="stat-num">10<span>K+</span></div><div class="stat-label">Users Helped</div></div>
+      <div class="stat-item"><div class="stat-num">98<span>%</span></div><div class="stat-label">Accuracy Rate</div></div>
+      <div class="stat-item"><div class="stat-num">24<span>/7</span></div><div class="stat-label">AI Availability</div></div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="auth-container" id="authContainer">
+      <div class="deco-cards">
+        <div class="deco-card deco-card-1">
+          <div class="deco-card-icon">💓</div>
+          <div class="deco-card-label">Heart Rate</div>
+          <div class="deco-card-value">72 <small style="font-size:13px;color:var(--muted)">bpm</small></div>
+          <div class="deco-card-sub">↑ Normal range</div>
+        </div>
+        <div class="deco-card deco-card-2">
+          <div class="pulse-ring"><div class="pulse-dot"></div> Curia AI Active</div>
+          <div class="deco-card-label" style="margin-top:6px">Health Index</div>
+          <div class="deco-card-value">22.4</div>
+          <div class="deco-card-sub">✓ Healthy Weight</div>
+        </div>
+      </div>
+
+      <div class="auth-card" id="authCard">
+        <div class="float-el float-el-1"></div>
+        <div class="float-el float-el-2"></div>
+
+        <div class="auth-tabs">
+          <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Sign In</button>
+          <button class="tab-btn" id="tabRegister" onclick="switchTab('register')">Create Account</button>
+        </div>
+
+        <!-- LOGIN PANEL -->
+        <div class="form-panel active" id="panelLogin">
+          <div class="auth-logo">
+            <div class="auth-logo-icon">⚕</div>
+            <div class="auth-brand">Curia</div>
+            <div class="auth-title">Welcome Back</div>
+            <div class="auth-sub">Sign in to your health dashboard</div>
+          </div>
+
+          {% with messages = get_flashed_messages() %}
+            {% if messages %}{% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}{% endif %}
+          {% endwith %}
+
+          <a href="/google-login" class="google-btn">
+            <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"/></svg>
+            Continue with Google
+          </a>
+          <div class="or-divider"><span>or sign in with username</span></div>
+
+          <form id="loginForm" method="POST" action="/login" novalidate>
+            <div class="field">
+              <label>Username <span class="req">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon">👤</span>
+                <input type="text" name="username" id="loginUser" placeholder="Enter your username" autocomplete="username">
+              </div>
+            </div>
+            <div class="field">
+              <label>Password <span class="req">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon">🔒</span>
+                <input type="password" name="password" id="loginPw" placeholder="••••••••" autocomplete="current-password">
+                <button type="button" class="eye-btn" onclick="toggleEye('loginPw',this)" title="Show/hide">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="helper-row"><a class="helper-link" href="#">Forgot password?</a></div>
+            <button type="button" onclick="doLogin()" class="submit-btn">Sign In to Curia →</button>
+          </form>
+          <p class="bottom-link">New to Curia? <a href="/register">Create your account →</a></p>
+        </div>
+
+        <!-- REGISTER PANEL -->
+        <div class="form-panel" id="panelRegister">
+          <div class="auth-logo">
+            <div class="auth-logo-icon">✦</div>
+            <div class="auth-brand">Curia</div>
+            <div class="auth-title">Create Account</div>
+            <div class="auth-sub">Join Curia — it's free</div>
+          </div>
+
+          <a href="/google-login" class="google-btn">
+            <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"/></svg>
+            Sign up with Google
+          </a>
+          <div class="or-divider"><span>or create with email</span></div>
+
+          <div class="required-legend"><span class="star">*</span> Required fields</div>
+
+          <div class="val-banner error" id="regValBanner">
+            <span>⚠</span>
+            <span id="regValText">Error message</span>
+            <button type="button" class="val-close" onclick="hideValBanner('regValBanner')">✕</button>
+          </div>
+
+          {% with messages = get_flashed_messages() %}
+            {% if messages %}{% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}{% endif %}
+          {% endwith %}
+
+          <form id="regForm" method="POST" action="/register" novalidate autocomplete="off">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field">
+                <label>First Name <span class="req">*</span></label>
+                <div class="input-wrap"><span class="input-icon">✏️</span>
+                  <input type="text" name="first_name" id="rFname" placeholder="Rahul" autocomplete="off">
+                </div>
+              </div>
+              <div class="field">
+                <label>Last Name <span class="req">*</span></label>
+                <div class="input-wrap"><span class="input-icon">✏️</span>
+                  <input type="text" name="last_name" id="rLname" placeholder="Sharma" autocomplete="off">
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Email <span style="font-size:9px;font-weight:300;text-transform:none;letter-spacing:0;color:var(--muted);">(optional)</span></label>
+              <div class="input-wrap"><span class="input-icon">📧</span>
+                <input type="text" id="rEmailShow" placeholder="rahul@gmail.com" autocomplete="off" oninput="rEmailH.value=this.value">
+                <input type="hidden" name="email" id="rEmailH">
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field">
+                <label>Phone <span style="font-size:9px;font-weight:300;text-transform:none;letter-spacing:0;color:var(--muted);">(optional)</span></label>
+                <div style="display:flex;gap:5px;">
+                  <select name="country_code" style="padding:12px 6px;background:#0d1a2e;border:1px solid rgba(0,229,195,0.3);border-radius:11px;color:#dff6f0;font-size:11px;font-family:'Sora',sans-serif;outline:none;width:72px;flex-shrink:0;-webkit-appearance:none;appearance:none;">
+                    <option value="+91" style="background:#0d1a2e;">🇮🇳 +91</option>
+                    <option value="+1"  style="background:#0d1a2e;">🇺🇸 +1</option>
+                    <option value="+44" style="background:#0d1a2e;">🇬🇧 +44</option>
+                    <option value="+61" style="background:#0d1a2e;">🇦🇺 +61</option>
+                    <option value="+49" style="background:#0d1a2e;">🇩🇪 +49</option>
+                    <option value="+971" style="background:#0d1a2e;">🇦🇪 +971</option>
+                    <option value="+92" style="background:#0d1a2e;">🇵🇰 +92</option>
+                    <option value="+880" style="background:#0d1a2e;">🇧🇩 +880</option>
+                  </select>
+                  <input type="text" id="rPhoneShow" placeholder="9876543210" maxlength="10" inputmode="numeric" autocomplete="off"
+                    oninput="this.value=this.value.replace(/[^0-9]/g,'');rPhoneH.value=this.value"
+                    style="flex:1;min-width:0;padding:12px 10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:11px;color:#dff6f0;font-size:13px;font-family:'Sora',sans-serif;outline:none;">
+                  <input type="hidden" name="phone" id="rPhoneH">
+                </div>
+              </div>
+              <div class="field">
+                <label>Date of Birth <span style="font-size:9px;font-weight:300;text-transform:none;letter-spacing:0;color:var(--muted);">(optional)</span></label>
+                <div class="input-wrap"><span class="input-icon">🎂</span>
+                  <input type="date" id="rDobShow" style="padding:12px 14px 12px 42px;color-scheme:dark;width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:11px;color:#dff6f0;font-size:13px;font-family:'Sora',sans-serif;outline:none;" onchange="rDobH.value=this.value">
+                  <input type="hidden" name="dob" id="rDobH">
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Username <span class="req">*</span></label>
+              <div class="input-wrap"><span class="input-icon">👤</span>
+                <input type="text" name="username" id="rUname" placeholder="Choose a username" autocomplete="off">
+              </div>
+            </div>
+            <div class="field">
+              <label>Password <span class="req">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon">🔒</span>
+                <input type="password" name="password" id="pwInput" placeholder="Min 6 characters" autocomplete="new-password">
+                <button type="button" class="eye-btn" onclick="toggleEye('pwInput',this)" title="Show/hide">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div class="strength-wrap" id="strengthWrap" style="display:none">
+                <div class="strength-track"><div class="strength-fill" id="strengthFill"></div></div>
+                <div class="strength-label" id="strengthLabel">Strength</div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Confirm Password <span class="req">*</span></label>
+              <div class="input-wrap">
+                <span class="input-icon">🔐</span>
+                <input type="password" name="confirm_password" id="rConfirm" placeholder="Repeat password" autocomplete="new-password">
+                <button type="button" class="eye-btn" onclick="toggleEye('rConfirm',this)" title="Show/hide">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+            <button type="button" onclick="doRegister()" class="submit-btn">Join Curia →</button>
+            <p class="terms-note">By signing up, you agree this app is for educational purposes and not a substitute for professional medical advice.</p>
+          </form>
+          <p class="bottom-link" style="margin-top:14px;">Already on Curia? <a href="/login">Sign in →</a></p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="section-badge">✦ Curia Platform Features</div>
+  <h2 class="section-title">Everything for your <span>Health & Wellness</span></h2>
+  <p class="section-desc">Curia brings you a complete AI-powered health ecosystem — from symptom checking to fitness planning, all in one intelligent place.</p>
+  <div class="features-grid">
+    <div class="feature-card" data-color="mint"><div class="feature-icon">🤖</div><div class="feature-name">Curia AI Chat</div><div class="feature-desc">Talk to Curia's AI doctor powered by LLaMA 3.3. Get instant health guidance 24/7.</div></div>
+    <div class="feature-card" data-color="blue"><div class="feature-icon">⚖️</div><div class="feature-name">Smart Health Index</div><div class="feature-desc">Calculate your Smart Health Index with personalized status and recommendations.</div></div>
+    <div class="feature-card" data-color="green"><div class="feature-icon">🏃</div><div class="feature-name">Fitness Planner</div><div class="feature-desc">AI-generated personalized diet and workout plans for your goals.</div></div>
+    <div class="feature-card" data-color="red"><div class="feature-icon">🌸</div><div class="feature-name">Menstrual Tracker</div><div class="feature-desc">Track cycles, predict ovulation and fertile windows intelligently.</div></div>
+    <div class="feature-card" data-color="purple"><div class="feature-icon">🏥</div><div class="feature-name">Hospital Finder</div><div class="feature-desc">Find nearby hospitals and pharmacies on an interactive map.</div></div>
+    <div class="feature-card" data-color="teal"><div class="feature-icon">💊</div><div class="feature-name">Drug Info Assistant</div><div class="feature-desc">Instant drug information — uses, dosage, side effects and warnings.</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-left">
+    <span class="footer-logo">⚕ Curia</span>
+    <span class="footer-tagline">Smart Health Assist</span>
+    <div class="footer-divider"></div>
+    <span class="footer-copy">© 2026 <strong>Curia Health</strong> · All Rights Reserved</span>
+  </div>
+  <div class="footer-right">
+    <a href="mailto:curiaai001@gmail.com" class="footer-email">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="4" width="20" height="16" rx="2"/>
+        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+      </svg>
+      For Any Query And Complaint- curiaai001@gmail.com
+    </a>
+    <span class="footer-note">AI-Powered · For Educational Purposes Only</span>
+  </div>
+</footer>
+
+<script>
+const TOAST_ICONS = { error:'🚨', success:'✅', warning:'⚠️' };
+
+function showToast(title, msg, type='error', duration=4000) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `
+    <span class="toast-icon">${TOAST_ICONS[type]}</span>
+    <div class="toast-body">
+      <div class="toast-title">${title}</div>
+      ${msg ? `<div class="toast-msg">${msg}</div>` : ''}
+    </div>
+    <button class="toast-close" onclick="this.closest('.toast').remove()">✕</button>`;
+  c.appendChild(t);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, duration);
+}
+
+function showValBanner(bannerId, msg) {
+  const b = document.getElementById(bannerId);
+  if (!b) return;
+  document.getElementById('regValText').textContent = msg;
+  b.classList.add('show');
+  b.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+function hideValBanner(bannerId) {
+  const b = document.getElementById(bannerId);
+  if (b) b.classList.remove('show');
+}
+
+function highlightError(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add('field-error');
+  el.focus();
+  setTimeout(() => el.classList.remove('field-error'), 1500);
+}
+
+function doLogin() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pw   = document.getElementById('loginPw').value;
+  if (!user) { showToast('Username required', 'Please enter your username.', 'error'); highlightError('loginUser'); return; }
+  if (!pw)   { showToast('Password required', 'Please enter your password.', 'error'); highlightError('loginPw'); return; }
+  showToast('Signing in…', 'Verifying your credentials.', 'success', 2000);
+  setTimeout(() => document.getElementById('loginForm').submit(), 500);
+}
+
+function doRegister() {
+  hideValBanner('regValBanner');
+  const fname   = document.getElementById('rFname').value.trim();
+  const lname   = document.getElementById('rLname').value.trim();
+  const uname   = document.getElementById('rUname').value.trim();
+  const pw      = document.getElementById('pwInput').value;
+  const confirm = document.getElementById('rConfirm').value;
+
+  const fail = (title, detail, fieldId) => {
+    showToast(title, detail, 'error');
+    showValBanner('regValBanner', detail);
+    if (fieldId) highlightError(fieldId);
+  };
+
+  if (!fname)  return fail('First name required',  'Please enter your first name.', 'rFname');
+  if (!lname)  return fail('Last name required',   'Please enter your last name.', 'rLname');
+  if (!uname)  return fail('Username required',    'Please choose a username.', 'rUname');
+  if (!/^[a-zA-Z0-9_]+$/.test(uname)) return fail('Invalid username', 'Only letters, numbers and underscores — no spaces.', 'rUname');
+  if (!pw)     return fail('Password required',    'Please create a password.', 'pwInput');
+  if (pw.length < 6) return fail('Password too short', 'Password must be at least 6 characters.', 'pwInput');
+  if (pw !== confirm) return fail("Passwords don't match", 'Both password fields must be identical.', 'rConfirm');
+
+  showToast('All good!', 'Creating your Curia account…', 'success', 2000);
+  setTimeout(() => document.getElementById('regForm').submit(), 600);
+}
+
+function switchTab(tab) {
+  document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+  document.getElementById('tabRegister').classList.toggle('active', tab === 'register');
+  document.getElementById('panelLogin').classList.toggle('active', tab === 'login');
+  document.getElementById('panelRegister').classList.toggle('active', tab === 'register');
+}
+
+if (window.location.search.includes('tab=register')) switchTab('register');
+
+const EYE_OPEN = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_SHUT = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+function toggleEye(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const show  = input.type === 'password';
+  input.type  = show ? 'text' : 'password';
+  btn.innerHTML = show ? EYE_SHUT : EYE_OPEN;
+  btn.classList.toggle('visible', show);
+}
+
+const container = document.getElementById('authContainer');
+const card      = document.getElementById('authCard');
+document.addEventListener('mousemove', e => {
+  if (!container) return;
+  const r  = container.getBoundingClientRect();
+  const dx = (e.clientX - (r.left + r.width/2))  / (r.width/2);
+  const dy = (e.clientY - (r.top  + r.height/2)) / (r.height/2);
+  card.style.transform = `rotateX(${dy * -10}deg) rotateY(${dx * 10}deg)`;
+});
+document.addEventListener('mouseleave', () => { if (card) card.style.transform = 'rotateX(0) rotateY(0)'; });
+
+const pwInput   = document.getElementById('pwInput');
+const strengthW = document.getElementById('strengthWrap');
+const strengthF = document.getElementById('strengthFill');
+const strengthL = document.getElementById('strengthLabel');
+if (pwInput) {
+  pwInput.addEventListener('input', () => {
+    const v = pwInput.value;
+    strengthW.style.display = v.length > 0 ? 'block' : 'none';
+    let s = 0;
+    if (v.length >= 6)           s++;
+    if (v.length >= 10)          s++;
+    if (/[A-Z]/.test(v))         s++;
+    if (/[0-9]/.test(v))         s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    const L = [
+      {w:'20%',bg:'#ff5f7e',l:'Very weak'},
+      {w:'40%',bg:'#ff9a3c',l:'Weak'},
+      {w:'60%',bg:'#facc15',l:'Fair'},
+      {w:'80%',bg:'#00e5c3',l:'Strong'},
+      {w:'100%',bg:'#06ffa5',l:'Very strong'}
+    ];
+    const lv = L[Math.min(s,4)];
+    strengthF.style.width = lv.w; strengthF.style.background = lv.bg;
+    strengthL.textContent = lv.l; strengthL.style.color = lv.bg;
+    if (v.length >= 6) hideValBanner('regValBanner');
+  });
+}
+
+// ── ENTER KEY FIX ──
+document.addEventListener('DOMContentLoaded', function() {
+  // Login fields — Enter triggers doLogin()
+  ['loginUser', 'loginPw'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); doLogin(); }
+      });
+    }
+  });
+
+  // Register fields — Enter triggers doRegister()
+  ['rFname', 'rLname', 'rEmailShow', 'rUname', 'pwInput', 'rConfirm'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); doRegister(); }
+      });
+    }
+  });
+});
+
+const canvas = document.getElementById('bgCanvas');
+const ctx    = canvas.getContext('2d');
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+const nodes = Array.from({length:60}, () => ({
+  x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+  vx: (Math.random()-.5)*.3,     vy: (Math.random()-.5)*.3,
+  r: Math.random()*2+1
+}));
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for (let i=0;i<nodes.length;i++) for (let j=i+1;j<nodes.length;j++) {
+    const dx=nodes[i].x-nodes[j].x, dy=nodes[i].y-nodes[j].y, d=Math.sqrt(dx*dx+dy*dy);
+    if (d<120) { ctx.strokeStyle=`rgba(0,229,195,${.08*(1-d/120)})`; ctx.lineWidth=.8; ctx.beginPath(); ctx.moveTo(nodes[i].x,nodes[i].y); ctx.lineTo(nodes[j].x,nodes[j].y); ctx.stroke(); }
+  }
+  nodes.forEach(n => {
+    ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,229,195,.25)'; ctx.fill();
+    n.x+=n.vx; n.y+=n.vy;
+    if (n.x<0||n.x>canvas.width)  n.vx*=-1;
+    if (n.y<0||n.y>canvas.height) n.vy*=-1;
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+
+    <!-- PWA Install Popup — YAHAN ADD KARO -->
+    <div id="pwa-popup" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:9999;
+      background: linear-gradient(135deg, #040d18, #0a1628);
+      border-top: 2px solid #00e5c3;
+      border-radius: 20px 20px 0 0;
+      padding: 20px;
+      box-shadow: 0 -4px 30px rgba(0,229,195,0.2);
+      animation: slideUp 0.4s ease;">
+      <style>
+        @keyframes slideUp {
+          from { transform: translateY(100%); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+      </style>
+      <div style="display:flex; align-items:center; gap:15px; margin-bottom:15px;">
+        <img src="/static/css/images/icon-192.png" style="width:50px; height:50px; border-radius:12px;">
+        <div>
+          <div style="color:#00e5c3; font-weight:bold; font-size:16px;">Curia AI Install</div>
+          <div style="color:#aaa; font-size:13px;"></div>
+        </div>
+        <button onclick="closePwaPopup()" style="margin-left:auto; background:none; border:none;
+          color:#aaa; font-size:22px; cursor:pointer; padding:5px;">✕</button>
+      </div>
+      <button id="pwa-install-btn" style="width:100%; padding:14px;
+        background: linear-gradient(135deg, #00e5c3, #0099aa);
+        color:#040d18; border:none; border-radius:12px;
+        font-size:16px; font-weight:bold; cursor:pointer;">
+        📲 Install App
+      </button>
+    </div>
+
+    <script>
+      let deferredPrompt;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        setTimeout(() => {
+          document.getElementById('pwa-popup').style.display = 'block';
+        }, 2000);
+      });
+      document.getElementById('pwa-install-btn').addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+        }
+        document.getElementById('pwa-popup').style.display = 'none';
+      });
+      function closePwaPopup() {
+        document.getElementById('pwa-popup').style.display = 'none';
+      }
+    </script>
+
+</body>
+</html>

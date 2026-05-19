@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <title>Menstrual Tracker — Smart Health</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+    <style>
+        :root {
+            --teal:#0fcfb0; --teal-dim:rgba(15,207,176,0.12);
+            --pink:#f472b6; --pink-dim:rgba(244,114,182,0.12);
+            --purple:#a855f7; --blue:#3b82f6;
+            --amber:#fbbf24; --red:#f87171;
+            --bg:#080f1a; --card:rgba(255,255,255,0.04);
+            --border:rgba(255,255,255,0.08);
+            --text:#e8f0fe; --muted:rgba(232,240,254,0.45);
+        }
+
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:var(--bg);font-family:'Sora',sans-serif;color:var(--text);display:flex;min-height:100vh;}
+
+        /* SIDEBAR */
+        .sidebar{width:210px;height:100vh;background:rgba(8,15,26,0.98);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;overflow-y:auto;}
+        .sidebar-logo{font-family:'DM Serif Display',serif;font-size:17px;color:var(--teal);padding:28px 24px 24px;border-bottom:1px solid var(--border);}
+        .sidebar-logo span{display:block;font-family:'Sora',sans-serif;font-size:10px;font-weight:300;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:3px;}
+        .sidebar-nav{flex:1;display:flex;flex-direction:column;padding:16px 0;gap:2px;}
+        .nav-section{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:rgba(232,240,254,0.2);padding:12px 24px 6px;}
+        .sidebar a{display:flex;align-items:center;gap:10px;padding:11px 24px;color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:400;border-left:2px solid transparent;transition:all 0.25s ease;}
+        .sidebar a:hover{color:var(--text);background:rgba(15,207,176,0.06);border-left-color:var(--teal);}
+        .sidebar a.active{color:var(--pink);background:var(--pink-dim);border-left-color:var(--pink);font-weight:600;}
+
+        /* MAIN */
+        .main{margin-left:210px;flex:1;min-height:100vh;background:radial-gradient(ellipse at 80% 5%,rgba(244,114,182,0.07) 0%,transparent 50%),radial-gradient(ellipse at 5% 85%,rgba(168,85,247,0.05) 0%,transparent 50%);}
+        .topbar{padding:18px 40px;border-bottom:1px solid var(--border);background:rgba(8,15,26,0.7);backdrop-filter:blur(16px);position:sticky;top:0;z-index:50;}
+        .topbar h2{font-size:15px;font-weight:600;color:var(--text);}
+        .topbar p{font-size:12px;color:var(--muted);font-weight:300;margin-top:2px;}
+
+        .wrap{padding:40px 40px 80px;}
+
+        /* HERO */
+        .hero{margin-bottom:36px;animation:fadeUp 0.6s ease both;}
+        .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--pink);background:var(--pink-dim);border:1px solid rgba(244,114,182,0.2);border-radius:20px;padding:5px 14px;margin-bottom:18px;}
+        .hero h1{font-family:'DM Serif Display',serif;font-size:clamp(28px,3.5vw,44px);font-weight:400;line-height:1.2;background:linear-gradient(135deg,#e8f0fe 0%,#f472b6 50%,#a855f7 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px;}
+        .hero p{font-size:15px;color:var(--muted);font-weight:300;max-width:500px;line-height:1.7;}
+
+        /* MAIN GRID */
+        .main-grid{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start;}
+
+        /* FORM CARD */
+        .form-card{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;animation:fadeUp 0.6s 0.1s ease both;position:relative;}
+        .form-card::before{content:'';position:absolute;top:0;left:15%;right:15%;height:1px;background:linear-gradient(90deg,transparent,rgba(244,114,182,0.5),transparent);}
+        .form-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+        .form-icon{width:40px;height:40px;border-radius:12px;background:var(--pink-dim);display:flex;align-items:center;justify-content:center;font-size:18px;}
+        .form-header h3{font-size:14px;font-weight:600;}
+        .form-header p{font-size:11px;color:var(--muted);font-weight:300;margin-top:2px;}
+        .form-body{padding:24px;}
+        form{display:flex;flex-direction:column;gap:16px;}
+        .field{display:flex;flex-direction:column;gap:7px;}
+        .field label{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);}
+        .field input{padding:12px 14px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-family:'Sora',sans-serif;outline:none;transition:all 0.3s ease;width:100%;}
+        .field input:focus{border-color:rgba(244,114,182,0.5);background:rgba(244,114,182,0.05);box-shadow:0 0 0 3px rgba(244,114,182,0.1);}
+        .field input::placeholder{color:rgba(232,240,254,0.2);}
+        .field input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(0.5) sepia(1) saturate(3) hue-rotate(280deg);cursor:pointer;}
+        .submit-btn{width:100%;padding:13px;background:linear-gradient(135deg,#f472b6,#a855f7);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;font-family:'Sora',sans-serif;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 4px 18px rgba(244,114,182,0.25);position:relative;overflow:hidden;}
+        .submit-btn::after{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);transform:skewX(-20deg);animation:shimmer 2.5s infinite;}
+        @keyframes shimmer{0%{left:-100%}60%,100%{left:150%}}
+        .submit-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(244,114,182,0.35);}
+
+        /* RESULTS */
+        .results-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px;}
+        .result-chip{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:14px;transition:border-color 0.25s;}
+        .result-chip:hover{border-color:rgba(244,114,182,0.2);}
+        .chip-label{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+        .chip-value{font-size:14px;font-weight:600;color:var(--text);}
+        .chip-value.pink{color:var(--pink);}
+        .chip-value.purple{color:var(--purple);}
+        .chip-value.teal{color:var(--teal);}
+        .chip-value.amber{color:#fbbf24;}
+
+        .preg-bar-wrap{margin-top:20px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:16px;}
+        .preg-bar-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+        .preg-bar-label span{font-size:12px;color:var(--muted);font-weight:300;}
+        .preg-bar-label strong{font-size:14px;color:var(--teal);font-weight:600;}
+        .preg-bar-track{height:6px;background:rgba(255,255,255,0.08);border-radius:6px;overflow:hidden;}
+        .preg-bar-fill{height:100%;background:linear-gradient(90deg,#0fcfb0,#a855f7);border-radius:6px;width:0%;transition:width 1s cubic-bezier(0.34,1.56,0.64,1);}
+
+        .hidden{display:none !important;}
+
+        /* COUNTDOWN CARD */
+        .countdown-card{margin-top:20px;background:linear-gradient(135deg,rgba(251,191,36,0.06),rgba(168,85,247,0.06));border:1px solid rgba(251,191,36,0.2);border-radius:16px;padding:20px;position:relative;overflow:hidden;animation:fadeUp 0.5s ease both;}
+        .countdown-card::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(251,191,36,0.4),transparent);}
+        .countdown-card-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+        .cd-icon{width:36px;height:36px;border-radius:10px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.2);display:flex;align-items:center;justify-content:center;font-size:17px;}
+        .countdown-card-header h4{font-size:13px;font-weight:600;color:#fbbf24;}
+        .countdown-card-header p{font-size:11px;color:var(--muted);font-weight:300;margin-top:2px;}
+
+        .countdown-timer{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+        .timer-box{background:rgba(255,255,255,0.04);border:1px solid rgba(251,191,36,0.15);border-radius:12px;padding:14px 8px;text-align:center;transition:border-color 0.3s;}
+        .timer-box:hover{border-color:rgba(251,191,36,0.35);}
+        .timer-num{font-family:'DM Serif Display',serif;font-size:28px;color:#fbbf24;line-height:1;display:block;margin-bottom:5px;}
+        .timer-label{font-size:9px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);}
+
+        .preg-progress-wrap{margin-top:4px;}
+        .preg-progress-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+        .preg-progress-top span{font-size:11px;color:var(--muted);font-weight:300;}
+        .preg-progress-top strong{font-size:12px;color:#fbbf24;font-weight:600;}
+        .preg-progress-track{height:6px;background:rgba(255,255,255,0.06);border-radius:6px;overflow:hidden;margin-bottom:10px;}
+        .preg-progress-fill{height:100%;background:linear-gradient(90deg,#fbbf24,#f472b6);border-radius:6px;width:0%;transition:width 1.2s cubic-bezier(0.34,1.56,0.64,1);}
+
+        .trimester-row{display:flex;gap:8px;}
+        .trimester-badge{flex:1;text-align:center;padding:8px 6px;border-radius:10px;border:1px solid var(--border);font-size:11px;font-weight:600;color:var(--muted);transition:all 0.3s;}
+        .trimester-badge.active-tri{background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.35);color:#fbbf24;}
+        .tri-range{display:block;font-size:9px;font-weight:300;color:var(--muted);margin-top:2px;letter-spacing:0.04em;}
+
+        .baby-size-strip{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;background:rgba(255,255,255,0.03);border:1px solid rgba(168,85,247,0.15);border-radius:12px;}
+        .baby-size-emoji{font-size:28px;flex-shrink:0;}
+        .baby-size-text strong{display:block;font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px;}
+        .baby-size-text span{font-size:11px;color:var(--muted);font-weight:300;}
+
+        /* PREGNANCY DIET */
+        .preg-diet-wrap{margin-top:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(168,85,247,0.15);border-radius:14px;overflow:hidden;}
+        .preg-diet-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.05);background:rgba(168,85,247,0.05);}
+        .preg-diet-title{font-size:12px;font-weight:700;color:var(--text);}
+        .preg-diet-sub{font-size:10px;color:rgba(168,85,247,0.7);font-weight:600;letter-spacing:0.06em;text-transform:uppercase;}
+        .preg-diet-tabs{display:flex;border-bottom:1px solid rgba(255,255,255,0.05);}
+        .preg-diet-tab{flex:1;padding:9px 6px;font-size:11px;font-weight:600;font-family:'Sora',sans-serif;background:transparent;border:none;color:var(--muted);cursor:pointer;transition:all 0.2s;border-right:1px solid rgba(255,255,255,0.05);}
+        .preg-diet-tab:last-child{border-right:none;}
+        .preg-diet-tab:hover{background:rgba(255,255,255,0.03);color:var(--text);}
+        .preg-diet-tab.active-dtab{background:rgba(168,85,247,0.08);color:var(--purple);}
+        .preg-diet-content{display:none;padding:14px;}
+        .preg-diet-content.active-dcontent{display:block;}
+        .diet-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+        .diet-chip{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;font-size:11.5px;font-weight:400;color:var(--muted);border:1px solid var(--border);background:rgba(255,255,255,0.02);line-height:1.4;}
+        .diet-chip.eat-chip{border-color:rgba(15,207,176,0.15);}
+        .diet-chip.avoid-chip{border-color:rgba(248,113,113,0.15);}
+        .diet-chip .d-emoji{font-size:16px;flex-shrink:0;}
+        .diet-chip .d-name{font-weight:600;color:var(--text);display:block;font-size:11.5px;}
+        .diet-chip .d-why{font-size:10px;color:var(--muted);font-weight:300;}
+        .diet-tips-list{display:flex;flex-direction:column;gap:8px;}
+        .diet-tip-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(168,85,247,0.1);font-size:12px;color:var(--muted);line-height:1.55;font-weight:300;}
+        .diet-tip-item .tip-emoji{font-size:16px;flex-shrink:0;margin-top:1px;}
+        .diet-tip-item strong{color:var(--text);font-weight:600;}
+
+        /* CALENDAR */
+        .calendar-card{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;animation:fadeUp 0.6s 0.2s ease both;}
+        .calendar-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+        .calendar-header h3{font-size:14px;font-weight:600;}
+        .calendar-header p{font-size:11px;color:var(--muted);font-weight:300;margin-top:2px;}
+        .legend{display:flex;gap:12px;flex-wrap:wrap;}
+        .legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);}
+        .legend-dot{width:8px;height:8px;border-radius:50%;}
+        .cal-body{padding:20px;}
+
+        /* FullCalendar dark overrides */
+        #calendar .fc{font-family:'Sora',sans-serif !important;}
+        #calendar .fc-theme-standard td,#calendar .fc-theme-standard th,#calendar .fc-theme-standard .fc-scrollgrid{border-color:var(--border) !important;}
+        #calendar .fc-col-header-cell-cushion,#calendar .fc-daygrid-day-number{color:var(--muted) !important;font-size:12px !important;font-weight:400 !important;text-decoration:none !important;}
+        #calendar .fc-col-header-cell-cushion{font-size:11px !important;font-weight:600 !important;letter-spacing:0.05em !important;text-transform:uppercase !important;}
+        #calendar .fc-daygrid-day{background:transparent !important;}
+        #calendar .fc-daygrid-day:hover{background:rgba(244,114,182,0.04) !important;}
+        #calendar .fc-day-today{background:rgba(15,207,176,0.06) !important;}
+        #calendar .fc-day-today .fc-daygrid-day-number{color:var(--teal) !important;font-weight:600 !important;}
+        #calendar .fc-toolbar-title{font-family:'DM Serif Display',serif !important;font-size:18px !important;font-weight:400 !important;color:var(--text) !important;}
+        #calendar .fc-button{background:var(--card) !important;border:1px solid var(--border) !important;color:var(--muted) !important;font-family:'Sora',sans-serif !important;font-size:12px !important;border-radius:8px !important;padding:6px 12px !important;box-shadow:none !important;transition:all 0.2s !important;}
+        #calendar .fc-button:hover{background:var(--pink-dim) !important;border-color:rgba(244,114,182,0.3) !important;color:var(--pink) !important;}
+        #calendar .fc-button-active,#calendar .fc-button-primary:not(:disabled):active{background:var(--pink-dim) !important;border-color:var(--pink) !important;color:var(--pink) !important;}
+        #calendar .fc-event{border:none !important;border-radius:6px !important;font-size:11px !important;font-weight:600 !important;padding:2px 6px !important;cursor:pointer !important;}
+        #calendar .fc-daygrid-event-dot{display:none !important;}
+
+        /* PMS BANNER */
+        .pms-banner{display:flex;align-items:center;gap:16px;padding:16px 22px;background:linear-gradient(135deg,rgba(248,113,113,0.08),rgba(244,114,182,0.08));border:1px solid rgba(248,113,113,0.25);border-radius:14px;position:relative;overflow:hidden;animation:fadeUp 0.6s 0.25s ease both;margin-top:24px;}
+        .pms-banner::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#f87171,#f472b6,transparent);}
+        .pms-banner.hidden{display:none !important;}
+        .pms-pulse{width:42px;height:42px;border-radius:12px;background:rgba(248,113,113,0.15);border:1px solid rgba(248,113,113,0.3);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;animation:pulsate 2s ease-in-out infinite;}
+        @keyframes pulsate{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,0.3)}50%{box-shadow:0 0 0 8px rgba(248,113,113,0)}}
+        .pms-text h4{font-size:13px;font-weight:700;color:#f87171;margin-bottom:3px;}
+        .pms-text p{font-size:12px;color:var(--muted);font-weight:300;line-height:1.5;}
+        .pms-days-badge{margin-left:auto;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.25);border-radius:20px;padding:6px 16px;font-size:12px;font-weight:700;color:#f87171;white-space:nowrap;flex-shrink:0;}
+
+        /* PHASE ROW */
+        .phase-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px;animation:fadeUp 0.6s 0.3s ease both;}
+        .phase-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 16px;text-align:center;transition:transform 0.25s,border-color 0.25s;}
+        .phase-card:hover{transform:translateY(-3px);}
+        .phase-card:nth-child(1):hover{border-color:rgba(244,114,182,0.3);}
+        .phase-card:nth-child(2):hover{border-color:rgba(251,191,36,0.3);}
+        .phase-card:nth-child(3):hover{border-color:rgba(168,85,247,0.3);}
+        .phase-card:nth-child(4):hover{border-color:rgba(15,207,176,0.3);}
+        .phase-emoji{font-size:22px;margin-bottom:8px;display:block;}
+        .phase-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px;}
+        .phase-days{font-size:11px;color:var(--muted);font-weight:300;}
+
+        /* NEW FEATURES ROW */
+        .new-features-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-top:28px;animation:fadeUp 0.6s 0.35s ease both;}
+        .feature-card{background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;}
+        .feature-card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+        .feature-card-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+        .feature-card-icon.tips-icon{background:rgba(168,85,247,0.12);}
+        .feature-card-icon.symptom-icon{background:rgba(15,207,176,0.12);}
+        .feature-card-header h3{font-size:13px;font-weight:600;}
+        .feature-card-header p{font-size:11px;color:var(--muted);font-weight:300;margin-top:1px;}
+        .feature-card-body{padding:18px 20px;flex:1;}
+
+        /* PHASE TIPS */
+        .phase-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+        .phase-tab{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Sora',sans-serif;transition:all 0.2s ease;}
+        .phase-tab:hover{border-color:rgba(168,85,247,0.3);color:var(--purple);}
+        .phase-tab.active-tab{background:rgba(168,85,247,0.12);border-color:rgba(168,85,247,0.35);color:var(--purple);}
+        .phase-tip-content{display:none;}
+        .phase-tip-content.active{display:block;}
+        .tip-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+        .tip-item:last-child{border-bottom:none;padding-bottom:0;}
+        .tip-dot{width:6px;height:6px;border-radius:50%;margin-top:6px;flex-shrink:0;}
+        .tip-item p{font-size:12.5px;color:var(--muted);line-height:1.55;font-weight:300;}
+        .tip-item strong{color:var(--text);font-weight:600;}
+
+        /* SYMPTOM GRID */
+        .symptom-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+        .symptom-chip{display:flex;align-items:center;gap:7px;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,0.02);cursor:pointer;transition:all 0.2s ease;font-size:11.5px;color:var(--muted);font-weight:400;user-select:none;}
+        .symptom-chip:hover{border-color:rgba(15,207,176,0.3);color:var(--text);}
+        .symptom-chip.selected{background:rgba(15,207,176,0.08);border-color:rgba(15,207,176,0.35);color:var(--teal);font-weight:600;}
+        .symptom-chip .s-icon{font-size:14px;}
+
+        .intensity-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+        .intensity-row label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0.07em;text-transform:uppercase;white-space:nowrap;}
+        .intensity-btns{display:flex;gap:6px;}
+        .intensity-btn{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Sora',sans-serif;transition:all 0.2s;}
+        .intensity-btn:hover{border-color:rgba(15,207,176,0.3);color:var(--teal);}
+        .intensity-btn.sel-mild{background:rgba(15,207,176,0.1);border-color:rgba(15,207,176,0.35);color:var(--teal);}
+        .intensity-btn.sel-moderate{background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.35);color:var(--amber);}
+        .intensity-btn.sel-severe{background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.35);color:var(--red);}
+        .log-btn{width:100%;padding:11px;background:linear-gradient(135deg,rgba(15,207,176,0.15),rgba(168,85,247,0.15));border:1px solid rgba(15,207,176,0.3);border-radius:10px;color:var(--teal);font-size:13px;font-weight:700;font-family:'Sora',sans-serif;cursor:pointer;transition:all 0.25s ease;}
+        .log-btn:hover{background:linear-gradient(135deg,rgba(15,207,176,0.25),rgba(168,85,247,0.2));transform:translateY(-1px);box-shadow:0 4px 16px rgba(15,207,176,0.15);}
+
+        .log-history{margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto;}
+        .log-history::-webkit-scrollbar{width:4px;}
+        .log-history::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:4px;}
+        .log-entry{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;animation:fadeUp 0.3s ease both;}
+        .log-entry-date{font-size:10px;color:var(--muted);font-weight:300;white-space:nowrap;}
+        .log-entry-symptoms{font-size:12px;color:var(--text);flex:1;}
+        .log-entry-intensity{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap;}
+        .int-mild{background:rgba(15,207,176,0.1);color:var(--teal);}
+        .int-moderate{background:rgba(251,191,36,0.1);color:var(--amber);}
+        .int-severe{background:rgba(248,113,113,0.1);color:var(--red);}
+        .log-delete{background:none;border:none;color:rgba(248,113,113,0.4);cursor:pointer;font-size:14px;padding:2px;transition:color 0.2s;line-height:1;}
+        .log-delete:hover{color:#f87171;}
+        .empty-log{font-size:12px;color:rgba(232,240,254,0.2);text-align:center;padding:20px 0;font-style:italic;}
+
+        .toast{position:fixed;bottom:30px;right:30px;background:rgba(15,207,176,0.12);border:1px solid rgba(15,207,176,0.3);color:var(--teal);font-size:13px;font-weight:600;padding:12px 20px;border-radius:12px;z-index:9999;opacity:0;transform:translateY(10px);transition:all 0.3s ease;pointer-events:none;}
+        .toast.show{opacity:1;transform:translateY(0);}
+
+        .disclaimer{margin-top:24px;padding:14px 18px;background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.15);border-radius:10px;font-size:12px;color:rgba(251,191,36,0.6);font-weight:300;line-height:1.6;animation:fadeUp 0.6s 0.4s ease both;}
+
+        @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    </style>
+</head>
+<body>
+
+<!-- OVERLAY + HAMBURGER — only once -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<button class="hamburger-btn" id="hamburgerBtn" aria-label="Open menu">
+    <span></span><span></span><span></span>
+</button>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+    <span class="sidebar-logo-name">⚕ Curia</span>
+    <span class="sidebar-logo-sub">Smart Health Assist</span>
+</div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="/dashboard">🏠 Dashboard</a>
+        <a href="/chat">💬 AI Chat</a>
+        <div class="nav-section">Community</div>
+        <a href="/community">🌐 Community</a>
+        <div class="nav-section">Tools</div>
+        <a href="/bmi">📊 Smart Health Index</a>
+        <a href="/menstrual" class="active">🌸 Menstrual Tracker</a>
+        <a href="/fitness">💪 Fitness Planner</a>
+        <a href="/drug">💊 Drug Info Assistant</a>
+        <a href="/disease">🦠 Disease Library</a>
+        <a href="/health-risk">❤️ Health Risk Predictor</a>
+        <a href="/nearby">🗺️ Nearby Services</a>
+        <div class="nav-section">Account</div>
+        <a href="/profile">👤 Profile</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/logout">🚪 Logout</a>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="topbar">
+        <h2>Menstrual Tracker</h2>
+        <p>Track your cycle, ovulation and fertility window</p>
+    </div>
+
+    <div class="wrap">
+        <div class="hero">
+            <div class="eyebrow">🌸 Cycle Health</div>
+            <h1>Menstrual Calendar</h1>
+            <p>Track your cycle, predict ovulation, view your fertility window, and estimate pregnancy chance — all in one place.</p>
+        </div>
+
+        <!-- PMS BANNER -->
+        <div class="pms-banner {% if not data.pms_warning %}hidden{% endif %}" id="pmsBanner">
+            <div class="pms-pulse">⚠️</div>
+            <div class="pms-text">
+                <h4>PMS Window Approaching</h4>
+                <p id="pmsMessage">Your PMS phase is estimated to begin soon. You may experience mood changes, bloating, or cramps. Take care of yourself! 💕</p>
+            </div>
+            <div class="pms-days-badge" id="pmsDaysBadge">— days away</div>
+        </div>
+
+        <div class="main-grid">
+            <!-- FORM -->
+            <div class="form-card">
+                <div class="form-header">
+                    <div class="form-icon">🌸</div>
+                    <div><h3>Cycle Details</h3><p>Enter your last period and cycle info</p></div>
+                </div>
+                <div class="form-body">
+                    <form method="POST">
+                        <div class="field">
+                            <label>Last Period Date</label>
+                            <input type="date" name="last_period" value="{{ data.last_period }}" required>
+                        </div>
+                        <div class="field">
+                            <label>Cycle Length (days)</label>
+                            <input type="number" name="cycle_length" placeholder="e.g. 28" min="21" max="45" value="{{ data.cycle_length }}" required>
+                        </div>
+                        <div class="field">
+                            <label>Period Duration (days)</label>
+                            <input type="number" name="period_duration" placeholder="e.g. 5" min="2" max="10" value="{{ data.period_duration }}">
+                        </div>
+                        <button type="submit" class="submit-btn">🔮 Calculate My Cycle →</button>
+                    </form>
+
+                    <div id="resultsWrap" class="hidden">
+                        <div class="results-grid">
+                            <div class="result-chip"><div class="chip-label">Next Period</div><div class="chip-value pink">{{ data.next_period }}</div></div>
+                            <div class="result-chip"><div class="chip-label">Ovulation Day</div><div class="chip-value purple">{{ data.ovulation }}</div></div>
+                            <div class="result-chip"><div class="chip-label">Fertility Window</div><div class="chip-value teal">{{ data.fertile_start }} – {{ data.fertile_end }}</div></div>
+                            <div class="result-chip"><div class="chip-label">Due Date (if conceived)</div><div class="chip-value amber">{{ data.due_date }}</div></div>
+                            <div class="result-chip" style="grid-column:span 2;"><div class="chip-label">Days Until Next Period</div><div class="chip-value pink">{{ data.days_until_next }} days</div></div>
+                        </div>
+
+                        <div class="preg-bar-wrap">
+                            <div class="preg-bar-label"><span>Current Pregnancy Chance</span><strong id="r_chance">{{ data.pregnancy_chance }}%</strong></div>
+                            <div class="preg-bar-track"><div class="preg-bar-fill" id="pregBar"></div></div>
+                        </div>
+
+                        <!-- COUNTDOWN CARD -->
+                        <div class="countdown-card" id="countdownCard">
+                            <div class="countdown-card-header">
+                                <div class="cd-icon">👶</div>
+                                <div><h4>Estimated Due Date Countdown</h4><p>If conception occurred this cycle</p></div>
+                            </div>
+                            <div class="countdown-timer">
+                                <div class="timer-box"><span class="timer-num" id="cd-days">—</span><span class="timer-label">Days</span></div>
+                                <div class="timer-box"><span class="timer-num" id="cd-weeks">—</span><span class="timer-label">Weeks</span></div>
+                                <div class="timer-box"><span class="timer-num" id="cd-months">—</span><span class="timer-label">Months</span></div>
+                                <div class="timer-box"><span class="timer-num" id="cd-pct">—</span><span class="timer-label">% Done</span></div>
+                            </div>
+                            <div class="preg-progress-wrap">
+                                <div class="preg-progress-top"><span>Pregnancy Progress</span><strong id="cd-week-label">Week — of 40</strong></div>
+                                <div class="preg-progress-track"><div class="preg-progress-fill" id="pregProgressFill"></div></div>
+                                <div class="trimester-row">
+                                    <div class="trimester-badge" id="tri1">1st Trimester<span class="tri-range">Weeks 1–12</span></div>
+                                    <div class="trimester-badge" id="tri2">2nd Trimester<span class="tri-range">Weeks 13–26</span></div>
+                                    <div class="trimester-badge" id="tri3">3rd Trimester<span class="tri-range">Weeks 27–40</span></div>
+                                </div>
+                            </div>
+                            <div class="baby-size-strip" id="babySizeStrip">
+                                <span class="baby-size-emoji" id="babyEmoji">🌱</span>
+                                <div class="baby-size-text">
+                                    <strong id="babySizeLabel">Baby is the size of a poppy seed</strong>
+                                    <span id="babySizeDesc">Still very early — cells are dividing rapidly</span>
+                                </div>
+                            </div>
+                            <div class="preg-diet-wrap" id="pregDietWrap">
+                                <div class="preg-diet-header">
+                                    <span class="preg-diet-title">🥗 Pregnancy Diet Guide</span>
+                                    <span class="preg-diet-sub" id="pregDietTrimLabel">Trimester tips</span>
+                                </div>
+                                <div class="preg-diet-tabs">
+                                    <button class="preg-diet-tab active-dtab" onclick="switchDietTab('eat',this)">✅ Eat More</button>
+                                    <button class="preg-diet-tab" onclick="switchDietTab('avoid',this)">🚫 Avoid</button>
+                                    <button class="preg-diet-tab" onclick="switchDietTab('tips',this)">💡 Tips</button>
+                                </div>
+                                <div id="diet-eat" class="preg-diet-content active-dcontent"><div class="diet-grid" id="eatGrid"></div></div>
+                                <div id="diet-avoid" class="preg-diet-content"><div class="diet-grid" id="avoidGrid"></div></div>
+                                <div id="diet-tips" class="preg-diet-content"><div class="diet-tips-list" id="tipsList"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CALENDAR -->
+            <div class="calendar-card">
+                <div class="calendar-header">
+                    <div><h3>Cycle Calendar</h3><p>Visual overview of your health events</p></div>
+                    <div class="legend">
+                        <div class="legend-item"><div class="legend-dot" style="background:#f472b6"></div><span>Period</span></div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#a855f7"></div><span>Ovulation</span></div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#0fcfb0"></div><span>Fertile</span></div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div><span>Due Date</span></div>
+                    </div>
+                </div>
+                <div class="cal-body"><div id="calendar"></div></div>
+            </div>
+        </div>
+
+        <!-- PHASE CARDS -->
+        <div class="phase-row">
+            <div class="phase-card"><span class="phase-emoji">🌺</span><div class="phase-name">Menstrual Phase</div><div class="phase-days">Days 1–5</div></div>
+            <div class="phase-card"><span class="phase-emoji">🌱</span><div class="phase-name">Follicular Phase</div><div class="phase-days">Days 6–13</div></div>
+            <div class="phase-card"><span class="phase-emoji">✨</span><div class="phase-name">Ovulation Phase</div><div class="phase-days">Day 14</div></div>
+            <div class="phase-card"><span class="phase-emoji">🌙</span><div class="phase-name">Luteal Phase</div><div class="phase-days">Days 15–28</div></div>
+        </div>
+
+        <!-- PHASE TIPS + SYMPTOM LOGGER -->
+        <div class="new-features-row">
+            <div class="feature-card" style="grid-column:span 2;">
+                <div class="feature-card-header">
+                    <div class="feature-card-icon tips-icon">💡</div>
+                    <div><h3>Phase Tips</h3><p>Wellness guidance for each phase of your cycle</p></div>
+                </div>
+                <div class="feature-card-body">
+                    <div class="phase-tabs">
+                        <button class="phase-tab active-tab" onclick="switchTip('menstrual',this)">🌺 Menstrual</button>
+                        <button class="phase-tab" onclick="switchTip('follicular',this)">🌱 Follicular</button>
+                        <button class="phase-tab" onclick="switchTip('ovulation',this)">✨ Ovulation</button>
+                        <button class="phase-tab" onclick="switchTip('luteal',this)">🌙 Luteal</button>
+                    </div>
+                    <div id="tip-menstrual" class="phase-tip-content active">
+                        <div class="tip-item"><div class="tip-dot" style="background:#f472b6"></div><p><strong>Rest & restore.</strong> Energy is lower — honor that. Light walks or gentle yoga are ideal. Avoid intense workouts.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#f472b6"></div><p><strong>Iron-rich foods</strong> like spinach, lentils, and red meat help replenish iron lost during bleeding.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#f472b6"></div><p><strong>Heat therapy</strong> on your lower abdomen can relieve cramps naturally. Try a warm pad or hot water bottle.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#f472b6"></div><p><strong>Hydration</strong> is key — bloating and cramps worsen with dehydration. Aim for 8–10 glasses of water.</p></div>
+                    </div>
+                    <div id="tip-follicular" class="phase-tip-content">
+                        <div class="tip-item"><div class="tip-dot" style="background:#fbbf24"></div><p><strong>Energy rises!</strong> Estrogen climbs this phase — great time for new projects, social plans, or cardio workouts.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#fbbf24"></div><p><strong>Lighter, fresher foods</strong> support rising energy: salads, fermented foods, eggs, and lean proteins.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#fbbf24"></div><p><strong>Creative tasks</strong> flow well now — your brain is primed for problem-solving and learning new skills.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#fbbf24"></div><p><strong>Strength training</strong> responds well in this phase as your body recovers faster. Push a little harder.</p></div>
+                    </div>
+                    <div id="tip-ovulation" class="phase-tip-content">
+                        <div class="tip-item"><div class="tip-dot" style="background:#a855f7"></div><p><strong>Peak energy & confidence.</strong> You're at your most magnetic — ideal for presentations, dates, or important conversations.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#a855f7"></div><p><strong>Zinc & antioxidants</strong> support ovarian health: pumpkin seeds, berries, and dark chocolate are great choices.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#a855f7"></div><p><strong>High-intensity workouts</strong> are best tolerated now — your body is at its physical peak performance.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#a855f7"></div><p><strong>Fertile window alert:</strong> If you're trying to conceive, this is your highest-opportunity window.</p></div>
+                    </div>
+                    <div id="tip-luteal" class="phase-tip-content">
+                        <div class="tip-item"><div class="tip-dot" style="background:#0fcfb0"></div><p><strong>Slow down gradually.</strong> Progesterone rises — shift toward calmer activities like pilates, swimming, or walks.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#0fcfb0"></div><p><strong>Complex carbs</strong> help stabilize mood: sweet potatoes, oats, and whole grains reduce PMS mood swings.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#0fcfb0"></div><p><strong>Reduce caffeine & salt</strong> to minimize bloating and breast tenderness common in this phase.</p></div>
+                        <div class="tip-item"><div class="tip-dot" style="background:#0fcfb0"></div><p><strong>Prioritize sleep</strong> — body temperature rises slightly, making rest harder. Keep your room cool and dark.</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-card-header">
+                    <div class="feature-card-icon symptom-icon">📋</div>
+                    <div><h3>Symptom Logger</h3><p>Track how you feel today</p></div>
+                </div>
+                <div class="feature-card-body">
+                    <div class="symptom-grid">
+                        <div class="symptom-chip" data-symptom="Cramps"         onclick="toggleSymptom(this)"><span class="s-icon">😣</span> Cramps</div>
+                        <div class="symptom-chip" data-symptom="Bloating"       onclick="toggleSymptom(this)"><span class="s-icon">🫧</span> Bloating</div>
+                        <div class="symptom-chip" data-symptom="Headache"       onclick="toggleSymptom(this)"><span class="s-icon">🤕</span> Headache</div>
+                        <div class="symptom-chip" data-symptom="Fatigue"        onclick="toggleSymptom(this)"><span class="s-icon">😴</span> Fatigue</div>
+                        <div class="symptom-chip" data-symptom="Mood Swings"    onclick="toggleSymptom(this)"><span class="s-icon">😤</span> Mood Swings</div>
+                        <div class="symptom-chip" data-symptom="Acne"           onclick="toggleSymptom(this)"><span class="s-icon">💢</span> Acne</div>
+                        <div class="symptom-chip" data-symptom="Back Pain"      onclick="toggleSymptom(this)"><span class="s-icon">🔩</span> Back Pain</div>
+                        <div class="symptom-chip" data-symptom="Nausea"         onclick="toggleSymptom(this)"><span class="s-icon">🤢</span> Nausea</div>
+                        <div class="symptom-chip" data-symptom="Tender Breasts" onclick="toggleSymptom(this)"><span class="s-icon">💗</span> Tenderness</div>
+                    </div>
+                    <div class="intensity-row">
+                        <label>Intensity</label>
+                        <div class="intensity-btns">
+                            <button class="intensity-btn" id="btn-mild"     onclick="setIntensity('mild')">Mild</button>
+                            <button class="intensity-btn" id="btn-moderate" onclick="setIntensity('moderate')">Moderate</button>
+                            <button class="intensity-btn" id="btn-severe"   onclick="setIntensity('severe')">Severe</button>
+                        </div>
+                    </div>
+                    <button class="log-btn" onclick="logSymptoms()">✅ Log Today's Symptoms</button>
+                    <div class="log-history" id="logHistory">
+                        <div class="empty-log" id="emptyLog">No symptoms logged yet. Select symptoms above!</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="disclaimer">
+            ⚠️ <strong style="color:rgba(251,191,36,0.8)">Medical Disclaimer:</strong> This tracker is for educational and informational purposes only. Predictions are based on average cycle data and may not reflect individual variations. Always consult a qualified gynaecologist or healthcare professional for medical advice regarding your reproductive health.
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── HAMBURGER (single, clean) ── */
+(function(){
+    var btn     = document.getElementById('hamburgerBtn');
+    var overlay = document.getElementById('sidebarOverlay');
+    var sb      = document.getElementById('sidebar');
+
+    function open(){
+        sb.classList.add('mobile-open');
+        overlay.style.display='block';
+        setTimeout(function(){ overlay.classList.add('show'); },20);
+        btn.classList.add('open');
+        document.body.style.overflow='hidden';
+    }
+    function close(){
+        sb.classList.remove('mobile-open');
+        overlay.classList.remove('show');
+        setTimeout(function(){ overlay.style.display='none'; },300);
+        btn.classList.remove('open');
+        document.body.style.overflow='';
+    }
+
+    btn.addEventListener('click', function(){ sb.classList.contains('mobile-open')?close():open(); });
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+    sb.addEventListener('click', function(e){ if(e.target.tagName==='A') close(); });
+    overlay.style.display='none';
+})();
+
+/* ── MAIN APP ── */
+document.addEventListener('DOMContentLoaded', function(){
+    const nextPeriod   = "{{ data.next_period }}";
+    const ovulation    = "{{ data.ovulation }}";
+    const fertileStart = "{{ data.fertile_start }}";
+    const fertileEnd   = "{{ data.fertile_end }}";
+    const dueDate      = "{{ data.due_date }}";
+    const chance       = "{{ data.pregnancy_chance }}";
+    const hasData      = nextPeriod !== "";
+
+    if(hasData){
+        document.getElementById("resultsWrap").classList.remove("hidden");
+        setTimeout(()=>{ const bar=document.getElementById("pregBar"); if(bar) bar.style.width=chance+"%"; },400);
+
+        // PMS banner
+        const today = new Date(); today.setHours(0,0,0,0);
+        const nextPeriodDate = new Date(nextPeriod);
+        const diffDays = Math.round((nextPeriodDate-today)/(1000*60*60*24));
+        if(diffDays>=0&&diffDays<=10){
+            const banner=document.getElementById("pmsBanner");
+            const badge=document.getElementById("pmsDaysBadge");
+            const msg=document.getElementById("pmsMessage");
+            banner.classList.remove("hidden");
+            if(diffDays===0){ badge.textContent="Today"; msg.textContent="Your period is expected today. Rest, hydrate, and be kind to yourself 💕"; }
+            else if(diffDays===1){ badge.textContent="Tomorrow"; msg.textContent="Your period is expected tomorrow. Prepare with a heating pad 💕"; }
+            else{ badge.textContent=diffDays+" days away"; msg.textContent=`Your next period is in ${diffDays} days. Reduce salt, stay hydrated, and rest well 💕`; }
+        }
+
+        // Countdown
+        if(dueDate){
+            const dueDateObj=new Date(dueDate);
+            const lastPeriod=new Date("{{ data.last_period }}");
+            const totalDays=280;
+            const daysPassed=Math.round((today-lastPeriod)/(1000*60*60*24));
+            const daysLeft=Math.max(Math.round((dueDateObj-today)/(1000*60*60*24)),0);
+            const weeksPreg=Math.floor(daysPassed/7);
+            const monthsLeft=Math.floor(daysLeft/30);
+            const pctDone=Math.min(Math.round((daysPassed/totalDays)*100),100);
+
+            document.getElementById("cd-days").textContent=daysLeft;
+            document.getElementById("cd-weeks").textContent=Math.ceil(daysLeft/7);
+            document.getElementById("cd-months").textContent=monthsLeft;
+            document.getElementById("cd-pct").textContent=pctDone+"%";
+            document.getElementById("cd-week-label").textContent=`Week ${Math.max(weeksPreg,1)} of 40`;
+            setTimeout(()=>{ document.getElementById("pregProgressFill").style.width=pctDone+"%"; },500);
+
+            if(weeksPreg<=12) document.getElementById("tri1").classList.add("active-tri");
+            else if(weeksPreg<=26) document.getElementById("tri2").classList.add("active-tri");
+            else document.getElementById("tri3").classList.add("active-tri");
+
+            const babySizes=[
+                {max:4,emoji:"🌱",label:"Poppy seed",desc:"Cells are dividing rapidly"},
+                {max:6,emoji:"🫐",label:"Blueberry",desc:"Heart is starting to beat"},
+                {max:8,emoji:"🫘",label:"Kidney bean",desc:"Arms and legs are forming"},
+                {max:10,emoji:"🍇",label:"Grape",desc:"All major organs present"},
+                {max:12,emoji:"🍋",label:"Lime",desc:"Reflexes are developing"},
+                {max:14,emoji:"🍑",label:"Peach",desc:"Facial features forming"},
+                {max:16,emoji:"🥑",label:"Avocado",desc:"Can make facial expressions"},
+                {max:18,emoji:"🍠",label:"Sweet potato",desc:"Can hear sounds now"},
+                {max:20,emoji:"🍌",label:"Banana",desc:"Halfway through!"},
+                {max:24,emoji:"🌽",label:"Corn",desc:"Lungs are developing"},
+                {max:28,emoji:"🥬",label:"Cabbage",desc:"Eyes can open and close"},
+                {max:32,emoji:"🥥",label:"Coconut",desc:"Practising breathing"},
+                {max:36,emoji:"🎃",label:"Pumpkin",desc:"Nearly fully developed"},
+                {max:40,emoji:"🍉",label:"Watermelon",desc:"Ready to meet the world!"},
+            ];
+            const sd=babySizes.find(s=>weeksPreg<=s.max)||babySizes[babySizes.length-1];
+            document.getElementById("babyEmoji").textContent=sd.emoji;
+            document.getElementById("babySizeLabel").textContent=`Baby is the size of a ${sd.label}`;
+            document.getElementById("babySizeDesc").textContent=sd.desc;
+
+            // Diet data
+            const dietData={
+                1:{label:"1st Trimester · Weeks 1–12",
+                    eat:[{emoji:"🥦",name:"Folate-rich Foods",why:"Spinach, broccoli — prevent neural defects"},{emoji:"🍊",name:"Vitamin C Foods",why:"Oranges, kiwi — boost iron absorption"},{emoji:"🥛",name:"Dairy Products",why:"Milk, yoghurt — calcium for bone development"},{emoji:"🫘",name:"Legumes",why:"Lentils, chickpeas — protein & folate"},{emoji:"🍠",name:"Sweet Potato",why:"Beta-carotene, fibre, potassium"},{emoji:"🥚",name:"Eggs",why:"Choline for brain development"}],
+                    avoid:[{emoji:"🐟",name:"Raw Fish / Sushi",why:"Mercury & listeria risk"},{emoji:"🥩",name:"Undercooked Meat",why:"Salmonella risk"},{emoji:"🍷",name:"Alcohol",why:"Causes fetal alcohol syndrome"},{emoji:"☕",name:"Excess Caffeine",why:"Limit to 200mg/day"},{emoji:"🧀",name:"Soft Cheeses",why:"Brie, camembert — listeria risk"},{emoji:"🥗",name:"Unwashed Produce",why:"Toxoplasma and E. coli risk"}],
+                    tips:[{emoji:"💊",text:"<strong>Start folic acid 400mcg daily</strong> — crucial in first 12 weeks."},{emoji:"🤢",text:"<strong>Eat small, frequent meals</strong> to manage morning sickness."},{emoji:"💧",text:"<strong>Stay well hydrated</strong> — 8–10 glasses. Dehydration worsens nausea."},{emoji:"🌿",text:"<strong>Ginger tea</strong> can naturally reduce nausea and vomiting."}]
+                },
+                2:{label:"2nd Trimester · Weeks 13–26",
+                    eat:[{emoji:"🍗",name:"Lean Protein",why:"Chicken, fish — supports rapid growth"},{emoji:"🥜",name:"Nuts & Seeds",why:"Healthy fats, protein, magnesium"},{emoji:"🫐",name:"Berries",why:"Antioxidants, vitamin C, fibre"},{emoji:"🐟",name:"Cooked Oily Fish",why:"Omega-3 for brain & eye development"},{emoji:"🥕",name:"Colourful Vegetables",why:"Vitamins A, C, K"},{emoji:"🌾",name:"Whole Grains",why:"Oats, quinoa — sustained energy"}],
+                    avoid:[{emoji:"🍟",name:"Junk Food",why:"Empty calories — excess weight gain"},{emoji:"🧂",name:"Excess Salt",why:"Increases blood pressure & swelling"},{emoji:"🥤",name:"Sugary Drinks",why:"Risk of gestational diabetes"},{emoji:"🍷",name:"Alcohol",why:"Harmful at any stage"},{emoji:"🐟",name:"High-Mercury Fish",why:"Shark, swordfish — affects baby brain"},{emoji:"☕",name:"Excess Caffeine",why:"Stay under 200mg/day"}],
+                    tips:[{emoji:"🦷",text:"<strong>Calcium is critical</strong> — baby's bones are hardening. Aim for 1000mg daily."},{emoji:"🩸",text:"<strong>Iron-rich foods</strong> prevent anaemia: red meat, spinach, fortified cereals."},{emoji:"🏃",text:"<strong>Light exercise is great</strong> — walking, swimming, prenatal yoga."},{emoji:"😴",text:"<strong>Sleep on your left side</strong> for better blood flow to baby."}]
+                },
+                3:{label:"3rd Trimester · Weeks 27–40",
+                    eat:[{emoji:"🐟",name:"Omega-3 Rich Fish",why:"Salmon — final brain development"},{emoji:"🥛",name:"Extra Calcium",why:"1200mg/day — bones & teeth forming"},{emoji:"🍌",name:"Potassium Foods",why:"Banana, avocado — reduces leg cramps"},{emoji:"🌾",name:"Fibre-rich Foods",why:"Prevents constipation"},{emoji:"💧",name:"Water-rich Foods",why:"Cucumber, watermelon — reduces swelling"},{emoji:"🥩",name:"Iron-rich Foods",why:"Preparing blood supply for delivery"}],
+                    avoid:[{emoji:"🌶️",name:"Spicy Food",why:"Worsens heartburn & acid reflux"},{emoji:"🍽️",name:"Large Meals",why:"Baby presses stomach — eat smaller portions"},{emoji:"🥤",name:"Carbonated Drinks",why:"Causes bloating and discomfort"},{emoji:"🍷",name:"Alcohol",why:"Harmful until delivery"},{emoji:"🧂",name:"Excess Salt",why:"Increases swelling and BP"},{emoji:"☕",name:"Caffeine",why:"Can affect baby sleep patterns"}],
+                    tips:[{emoji:"🏥",text:"<strong>Prepare your hospital bag</strong> by week 35."},{emoji:"🛌",text:"<strong>Rest as much as possible</strong> — your body is working hard."},{emoji:"🤱",text:"<strong>Learn about breastfeeding</strong> now — take a class or read about it."},{emoji:"🫁",text:"<strong>Practise breathing exercises</strong> — they help significantly during labour."}]
+                }
+            };
+
+            const tri=weeksPreg<=12?1:weeksPreg<=26?2:3;
+            const diet=dietData[tri];
+            document.getElementById("pregDietTrimLabel").textContent=diet.label;
+            document.getElementById("eatGrid").innerHTML=diet.eat.map(item=>`<div class="diet-chip eat-chip"><span class="d-emoji">${item.emoji}</span><div><span class="d-name">${item.name}</span><span class="d-why">${item.why}</span></div></div>`).join('');
+            document.getElementById("avoidGrid").innerHTML=diet.avoid.map(item=>`<div class="diet-chip avoid-chip"><span class="d-emoji">${item.emoji}</span><div><span class="d-name">${item.name}</span><span class="d-why">${item.why}</span></div></div>`).join('');
+            document.getElementById("tipsList").innerHTML=diet.tips.map(item=>`<div class="diet-tip-item"><span class="tip-emoji">${item.emoji}</span><span>${item.text}</span></div>`).join('');
+        }
+    }
+
+    // Auto phase tip
+    const currentPhase="{{ data.current_phase }}";
+    if(currentPhase){
+        const activeTab=document.querySelector(`.phase-tab[onclick*="${currentPhase}"]`);
+        if(activeTab){
+            document.querySelectorAll('.phase-tip-content').forEach(el=>el.classList.remove('active'));
+            document.querySelectorAll('.phase-tab').forEach(el=>el.classList.remove('active-tab'));
+            document.getElementById('tip-'+currentPhase).classList.add('active');
+            activeTab.classList.add('active-tab');
+        }
+    }
+
+    // Calendar
+    const events=[];
+    if(hasData){
+        events.push({title:'🌺 Period',start:nextPeriod,backgroundColor:'#f472b6',borderColor:'#f472b6',textColor:'#fff'});
+        events.push({title:'✨ Ovulation',start:ovulation,backgroundColor:'#a855f7',borderColor:'#a855f7',textColor:'#fff'});
+        events.push({title:'🌿 Fertile Start',start:fertileStart,backgroundColor:'#0fcfb0',borderColor:'#0fcfb0',textColor:'#080f1a'});
+        events.push({title:'🌿 Fertile End',start:fertileEnd,backgroundColor:'#0fcfb0',borderColor:'#0fcfb0',textColor:'#080f1a'});
+        events.push({title:'👶 Due Date',start:dueDate,backgroundColor:'#fbbf24',borderColor:'#fbbf24',textColor:'#080f1a'});
+    }
+
+    const calendar=new FullCalendar.Calendar(document.getElementById('calendar'),{
+        initialView:'dayGridMonth',
+        headerToolbar:{left:'prev,next today',center:'title',right:'dayGridMonth,dayGridWeek'},
+        height:'auto', events:events,
+        eventClick:function(info){ info.jsEvent.preventDefault(); }
+    });
+    calendar.render();
+    renderLogHistory();
+});
+
+function switchDietTab(tab,btn){
+    document.querySelectorAll('.preg-diet-content').forEach(el=>el.classList.remove('active-dcontent'));
+    document.querySelectorAll('.preg-diet-tab').forEach(el=>el.classList.remove('active-dtab'));
+    document.getElementById('diet-'+tab).classList.add('active-dcontent');
+    btn.classList.add('active-dtab');
+}
+
+function switchTip(phase,btn){
+    document.querySelectorAll('.phase-tip-content').forEach(el=>el.classList.remove('active'));
+    document.querySelectorAll('.phase-tab').forEach(el=>el.classList.remove('active-tab'));
+    document.getElementById('tip-'+phase).classList.add('active');
+    btn.classList.add('active-tab');
+}
+
+let selectedIntensity=null;
+function toggleSymptom(chip){ chip.classList.toggle('selected'); }
+function setIntensity(level){
+    selectedIntensity=level;
+    document.querySelectorAll('.intensity-btn').forEach(b=>b.className='intensity-btn');
+    document.getElementById('btn-'+level).classList.add('sel-'+level);
+}
+
+function logSymptoms(){
+    const selected=[...document.querySelectorAll('.symptom-chip.selected')].map(c=>c.dataset.symptom);
+    if(selected.length===0){ showToast('⚠️ Please select at least one symptom'); return; }
+    if(!selectedIntensity){ showToast('⚠️ Please select intensity level'); return; }
+    const today=new Date();
+    const dateStr=today.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    const entry={date:dateStr,symptoms:selected,intensity:selectedIntensity,ts:Date.now()};
+    const logs=getStoredLogs(); logs.unshift(entry);
+    if(logs.length>20) logs.pop();
+    localStorage.setItem('symptomLogs',JSON.stringify(logs));
+    document.querySelectorAll('.symptom-chip.selected').forEach(c=>c.classList.remove('selected'));
+    document.querySelectorAll('.intensity-btn').forEach(b=>b.className='intensity-btn');
+    selectedIntensity=null;
+    renderLogHistory(); showToast('✅ Symptoms logged successfully!');
+}
+
+function getStoredLogs(){ try{ return JSON.parse(localStorage.getItem('symptomLogs'))||[]; } catch{ return []; } }
+function deleteLog(ts){ const logs=getStoredLogs().filter(l=>l.ts!==ts); localStorage.setItem('symptomLogs',JSON.stringify(logs)); renderLogHistory(); }
+
+function renderLogHistory(){
+    const logs=getStoredLogs();
+    const history=document.getElementById('logHistory');
+    const empty=document.getElementById('emptyLog');
+    history.querySelectorAll('.log-entry').forEach(e=>e.remove());
+    if(logs.length===0){ empty.style.display=''; return; }
+    empty.style.display='none';
+    logs.forEach(log=>{
+        const div=document.createElement('div'); div.className='log-entry';
+        div.innerHTML=`<span class="log-entry-date">${log.date}</span><span class="log-entry-symptoms">${log.symptoms.join(', ')}</span><span class="log-entry-intensity int-${log.intensity}">${log.intensity}</span><button class="log-delete" onclick="deleteLog(${log.ts})" title="Delete">✕</button>`;
+        history.appendChild(div);
+    });
+}
+
+function showToast(msg){
+    const toast=document.getElementById('toast');
+    toast.textContent=msg; toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>

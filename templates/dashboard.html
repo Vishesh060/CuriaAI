@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html data-theme="dark">
+<head>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#00e5c3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Curia AI">
+    <link rel="apple-touch-icon" href="/static/css/images/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dashboard — Smart Health</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile_fix.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+    <style>
+        /* ══════════════════════════════════════
+           THEME VARIABLES
+        ══════════════════════════════════════ */
+        [data-theme="dark"] {
+            --teal:#0fcfb0; --teal-dim:rgba(15,207,176,0.12);
+            --blue:#3b82f6; --bg:#080f1a;
+            --card:rgba(255,255,255,0.04); --border:rgba(255,255,255,0.08);
+            --text:#e8f0fe; --muted:rgba(232,240,254,0.45);
+            --sidebar-bg:rgba(8,15,26,0.98); --topbar-bg:rgba(8,15,26,0.7);
+            --toggle-bg:rgba(255,255,255,0.08); --input-bg:rgba(255,255,255,0.06);
+        }
+        [data-theme="light"] {
+            --teal:#0a9e88; --teal-dim:rgba(10,158,136,0.10);
+            --blue:#2563eb; --bg:#f0f4f8;
+            --card:rgba(255,255,255,0.85); --border:rgba(0,0,0,0.09);
+            --text:#0f1d2e; --muted:rgba(15,29,46,0.5);
+            --sidebar-bg:#ffffff; --topbar-bg:rgba(240,244,248,0.85);
+            --toggle-bg:rgba(0,0,0,0.07); --input-bg:rgba(0,0,0,0.04);
+        }
+
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{background:var(--bg);font-family:'Sora',sans-serif;color:var(--text);display:flex;min-height:100vh;transition:background 0.35s,color 0.35s;}
+
+        /* ══════════════════════════════════════
+           SIDEBAR
+        ══════════════════════════════════════ */
+        .sidebar{width:210px;height:100vh;background:var(--sidebar-bg);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;overflow-y:auto;transition:background 0.35s,border-color 0.35s,transform 0.32s cubic-bezier(0.4,0,0.2,1);}
+        .sidebar-logo{font-family:'DM Serif Display',serif;font-size:17px;color:var(--teal);padding:28px 24px 24px;border-bottom:1px solid var(--border);letter-spacing:0.01em;}
+        .sidebar-logo span{display:block;font-family:'Sora',sans-serif;font-size:10px;font-weight:300;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:3px;}
+        .sidebar-nav{flex:1;display:flex;flex-direction:column;padding:16px 0;gap:2px;}
+        .nav-section{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);padding:12px 24px 6px;opacity:0.6;}
+        .sidebar a{display:flex;align-items:center;gap:10px;padding:11px 24px;color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:400;border-left:2px solid transparent;transition:all 0.25s ease;}
+        .sidebar a:hover{color:var(--text);background:rgba(15,207,176,0.06);border-left-color:var(--teal);}
+        .sidebar a.active{color:var(--teal);background:var(--teal-dim);border-left-color:var(--teal);font-weight:600;}
+        .sidebar-bottom{padding:16px 0;border-top:1px solid var(--border);}
+        .sidebar-user{display:flex;align-items:center;gap:10px;padding:12px 20px;margin:0 8px;border-radius:10px;background:var(--card);border:1px solid var(--border);}
+        .user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#0fcfb0,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+        .user-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .user-role{font-size:11px;color:var(--muted);font-weight:300;}
+
+        /* ══════════════════════════════════════
+           MOBILE HAMBURGER & OVERLAY
+        ══════════════════════════════════════ */
+        .hamburger-btn{display:none;position:fixed;top:14px;left:14px;z-index:200;width:42px;height:42px;border-radius:10px;background:var(--card);border:1px solid var(--border);cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0;transition:background 0.25s,border-color 0.25s;}
+        .hamburger-btn span{display:block;width:20px;height:2px;background:var(--text);border-radius:2px;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);}
+        .hamburger-btn.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+        .hamburger-btn.open span:nth-child(2){opacity:0;transform:scaleX(0);}
+        .hamburger-btn.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+        .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:99;opacity:0;transition:opacity 0.3s;backdrop-filter:blur(2px);}
+        .sidebar-overlay.show{opacity:1;}
+
+        /* ══════════════════════════════════════
+           MAIN LAYOUT
+        ══════════════════════════════════════ */
+        .main{margin-left:210px;flex:1;display:flex;flex-direction:column;min-height:100vh;}
+        [data-theme="dark"] .main{background:radial-gradient(ellipse at 80% 0%,rgba(15,207,176,0.07) 0%,transparent 50%),radial-gradient(ellipse at 5% 85%,rgba(59,130,246,0.05) 0%,transparent 50%);}
+
+        /* ══════════════════════════════════════
+           TOPBAR
+        ══════════════════════════════════════ */
+        .topbar{padding:18px 40px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--topbar-bg);backdrop-filter:blur(16px);position:sticky;top:0;z-index:50;transition:background 0.35s,border-color 0.35s;}
+        .topbar-left h2{font-size:15px;font-weight:600;color:var(--text);}
+        .topbar-left p{font-size:12px;color:var(--muted);font-weight:300;margin-top:2px;}
+        .topbar-right{display:flex;align-items:center;gap:12px;}
+        .topbar-info-box{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 16px;}
+        .topbar-info{display:flex;align-items:center;gap:16px;font-size:13px;}
+        .info-item{display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:300;}
+        .info-item strong{color:var(--text);font-weight:400;}
+        .info-divider{width:1px;height:14px;background:var(--border);}
+        .live-badge{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--teal);font-weight:600;letter-spacing:0.05em;}
+        .live-dot{width:6px;height:6px;background:var(--teal);border-radius:50%;animation:livePulse 2s infinite;}
+        @keyframes livePulse{0%,100%{opacity:1}50%{opacity:0.3}}
+        .theme-toggle{width:42px;height:42px;border-radius:10px;background:var(--toggle-bg);border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all 0.25s ease;flex-shrink:0;}
+        .theme-toggle:hover{background:var(--teal-dim);border-color:var(--teal);transform:scale(1.05);}
+
+        /* ══════════════════════════════════════
+           DASHBOARD
+        ══════════════════════════════════════ */
+        .dashboard{padding:40px 40px 60px;flex:1;}
+        .dash-hero{margin-bottom:28px;animation:fadeUp 0.6s ease both;}
+        .dash-hero h1{font-family:'DM Serif Display',serif;font-size:clamp(26px,3vw,40px);font-weight:400;line-height:1.2;background:linear-gradient(135deg,var(--text) 0%,var(--teal) 55%,var(--blue) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px;}
+        .dash-hero p{font-size:14px;color:var(--muted);font-weight:300;}
+        .section-label{font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;}
+
+        /* ══════════════════════════════════════
+           HEALTH STATS BAR
+        ══════════════════════════════════════ */
+        .health-stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:36px;animation:fadeUp 0.6s 0.08s ease both;}
+        .hstat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 18px 22px;position:relative;overflow:hidden;transition:transform 0.25s,border-color 0.25s,box-shadow 0.25s,background 0.35s;}
+        .hstat-card:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(0,0,0,0.15);}
+        .hstat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:16px 16px 0 0;}
+        .hstat-card.hs1::before{background:linear-gradient(90deg,#f43f5e,#fb7185);}
+        .hstat-card.hs2::before{background:linear-gradient(90deg,#3b82f6,#60a5fa);}
+        .hstat-card.hs3::before{background:linear-gradient(90deg,#0fcfb0,#34d399);}
+        .hstat-card.hs4::before{background:linear-gradient(90deg,#a855f7,#c084fc);}
+        .hstat-card.hs1:hover{border-color:rgba(244,63,94,0.3);}
+        .hstat-card.hs2:hover{border-color:rgba(59,130,246,0.3);}
+        .hstat-card.hs3:hover{border-color:rgba(15,207,176,0.3);}
+        .hstat-card.hs4:hover{border-color:rgba(168,85,247,0.3);}
+        .hstat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+        .hstat-icon-wrap{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+        .hs1 .hstat-icon-wrap{background:rgba(244,63,94,0.12);}
+        .hs2 .hstat-icon-wrap{background:rgba(59,130,246,0.12);}
+        .hs3 .hstat-icon-wrap{background:rgba(15,207,176,0.12);}
+        .hs4 .hstat-icon-wrap{background:rgba(168,85,247,0.12);}
+        .hstat-badge{font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;letter-spacing:0.04em;}
+        .badge-good{background:rgba(15,207,176,0.15);color:#0fcfb0;}
+        .badge-ok{background:rgba(59,130,246,0.15);color:#60a5fa;}
+        .badge-low{background:rgba(251,191,36,0.15);color:#fbbf24;}
+        .badge-warn{background:rgba(244,63,94,0.15);color:#fb7185;}
+        .hstat-label{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+        .hstat-edit-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+        .hstat-btn{width:26px;height:26px;border-radius:7px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.18s;flex-shrink:0;font-family:'Sora',sans-serif;font-weight:300;}
+        .hstat-btn:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-dim);}
+        .hstat-btn:active{transform:scale(0.92);}
+        .hstat-value-display{flex:1;text-align:center;}
+        .hstat-value{font-family:'DM Serif Display',serif;font-size:26px;line-height:1;display:block;}
+        .hs1 .hstat-value{color:#fb7185;}
+        .hs2 .hstat-value{color:#60a5fa;}
+        .hs3 .hstat-value{color:#0fcfb0;}
+        .hs4 .hstat-value{color:#c084fc;}
+        .hstat-unit{font-size:11px;color:var(--muted);font-weight:300;display:block;margin-top:1px;}
+        .hstat-sub{font-size:11px;color:var(--muted);font-weight:300;}
+        .hstat-progress{position:absolute;bottom:0;left:0;right:0;height:3px;background:rgba(255,255,255,0.05);border-radius:0 0 16px 16px;overflow:hidden;}
+        .hstat-progress-fill{height:100%;border-radius:0 0 16px 16px;transition:width 1s cubic-bezier(0.4,0,0.2,1);}
+        .hs1 .hstat-progress-fill{background:linear-gradient(90deg,#f43f5e,#fb7185);}
+        .hs2 .hstat-progress-fill{background:linear-gradient(90deg,#3b82f6,#60a5fa);}
+        .hs3 .hstat-progress-fill{background:linear-gradient(90deg,#0fcfb0,#34d399);}
+        .hs4 .hstat-progress-fill{background:linear-gradient(90deg,#a855f7,#c084fc);}
+
+        /* ══════════════════════════════════════
+           FEATURE STATUS CARDS
+        ══════════════════════════════════════ */
+        .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:36px;animation:fadeUp 0.6s 0.15s ease both;}
+        .stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 22px;transition:border-color 0.25s,transform 0.25s,background 0.35s;position:relative;overflow:hidden;}
+        .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;opacity:0;transition:opacity 0.3s;}
+        .stat-card:hover{border-color:rgba(15,207,176,0.25);transform:translateY(-3px);}
+        .stat-card:hover::before{opacity:1;}
+        .stat-card.c1::before{background:linear-gradient(90deg,#0fcfb0,#3b82f6);}
+        .stat-card.c2::before{background:linear-gradient(90deg,#f472b6,#a855f7);}
+        .stat-card.c3::before{background:linear-gradient(90deg,#fbbf24,#f97316);}
+        .stat-card.c4::before{background:linear-gradient(90deg,#34d399,#0fcfb0);}
+        .stat-icon{font-size:22px;margin-bottom:12px;display:block;}
+        .stat-label{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+        .stat-value{font-family:'DM Serif Display',serif;font-size:26px;color:var(--text);line-height:1;}
+        .stat-sub{font-size:12px;color:var(--muted);font-weight:300;margin-top:4px;}
+
+        /* ══════════════════════════════════════
+           WEEKLY ACTIVITY CHART
+        ══════════════════════════════════════ */
+        .chart-section{margin-bottom:40px;animation:fadeUp 0.6s 0.2s ease both;}
+        .chart-card-new{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;position:relative;}
+        .chart-card-new::before{content:'';position:absolute;top:0;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(15,207,176,0.5),rgba(59,130,246,0.4),transparent);pointer-events:none;}
+        .ccn-header{display:flex;align-items:center;justify-content:space-between;padding:22px 28px 18px;flex-wrap:wrap;gap:12px;}
+        .ccn-header-left h3{font-size:15px;font-weight:600;color:var(--text);}
+        .ccn-header-left p{font-size:12px;color:var(--muted);font-weight:300;margin-top:2px;}
+        .metric-pills{display:flex;gap:6px;flex-wrap:wrap;}
+        .mpill{padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Sora',sans-serif;transition:all 0.2s;}
+        .mpill:hover{border-color:rgba(15,207,176,0.3);color:var(--teal);}
+        .mpill.p-steps.on{background:rgba(59,130,246,0.12);border-color:rgba(59,130,246,0.4);color:#60a5fa;}
+        .mpill.p-water.on{background:rgba(15,207,176,0.12);border-color:rgba(15,207,176,0.4);color:#0fcfb0;}
+        .mpill.p-sleep.on{background:rgba(168,85,247,0.12);border-color:rgba(168,85,247,0.4);color:#c084fc;}
+        .ccn-body{display:grid;grid-template-columns:1fr 220px;}
+        .ccn-chart{padding:0 28px 22px;position:relative;}
+        .svg-wrap{position:relative;width:100%;}
+        #mainSVG{width:100%;overflow:visible;display:block;}
+        .chart-tip{position:absolute;background:rgba(8,15,26,0.96);border:1px solid rgba(15,207,176,0.35);border-radius:12px;padding:10px 16px;font-size:12px;color:var(--text);pointer-events:none;opacity:0;transition:opacity 0.18s;z-index:20;backdrop-filter:blur(12px);white-space:nowrap;box-shadow:0 8px 32px rgba(0,0,0,0.4);}
+        .chart-tip.on{opacity:1;}
+        .ct-day{font-size:10px;color:var(--muted);margin-bottom:4px;}
+        .ct-val{font-family:'DM Serif Display',serif;font-size:22px;line-height:1;}
+        .ct-unit{font-size:11px;color:var(--muted);margin-left:3px;}
+        .day-row{display:flex;justify-content:space-between;padding:8px 2px 0;}
+        .day-lbl{font-size:10px;color:var(--muted);font-weight:300;text-align:center;flex:1;}
+        .day-lbl.today-lbl{color:var(--teal);font-weight:700;}
+        .sum-chips{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+        .sum-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;}
+        .sc-teal{background:rgba(15,207,176,0.09);border:1px solid rgba(15,207,176,0.22);color:#0fcfb0;}
+        .sc-blue{background:rgba(59,130,246,0.09);border:1px solid rgba(59,130,246,0.22);color:#60a5fa;}
+        .sc-purple{background:rgba(168,85,247,0.09);border:1px solid rgba(168,85,247,0.22);color:#c084fc;}
+        .ccn-rings{border-left:1px solid var(--border);padding:20px;display:flex;flex-direction:column;gap:14px;justify-content:center;}
+        .rings-head{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+        .ring-row{display:flex;align-items:center;gap:12px;}
+        .ring-wrap{position:relative;width:52px;height:52px;flex-shrink:0;}
+        .ring-wrap svg{width:52px;height:52px;}
+        .ring-inner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;}
+        .ring-meta .rname{font-size:12px;font-weight:600;color:var(--text);}
+        .ring-meta .rsub{font-size:11px;color:var(--muted);font-weight:300;margin-top:2px;}
+        .ring-bar-wrap{height:4px;background:rgba(255,255,255,0.07);border-radius:4px;overflow:hidden;margin-top:5px;}
+        .ring-bar-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(0.34,1.56,0.64,1);}
+        .mood-strip{border-top:1px solid var(--border);padding:14px 28px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+        .mood-head{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-right:2px;}
+        .mood-opt{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:transparent;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.18s;}
+        .mood-opt:hover{transform:scale(1.18);border-color:rgba(15,207,176,0.4);background:var(--teal-dim);}
+        .mood-opt.picked{border-color:var(--teal);background:var(--teal-dim);box-shadow:0 0 0 3px rgba(15,207,176,0.15);}
+        .mood-week{display:flex;gap:5px;margin-left:auto;}
+        .mw-chip{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:15px;}
+        .mw-chip.empty{opacity:0.22;font-size:11px;color:var(--muted);}
+
+        /* ══════════════════════════════════════
+           QUICK ACCESS CARDS
+        ══════════════════════════════════════ */
+        .cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-bottom:40px;}
+        .feature-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:28px 24px;cursor:pointer;text-decoration:none;display:block;transition:transform 0.3s,border-color 0.3s,box-shadow 0.3s,background 0.35s;position:relative;overflow:hidden;animation:fadeUp 0.6s ease both;}
+        .feature-card:nth-child(1){animation-delay:0.18s}.feature-card:nth-child(2){animation-delay:0.22s}.feature-card:nth-child(3){animation-delay:0.26s}.feature-card:nth-child(4){animation-delay:0.30s}.feature-card:nth-child(5){animation-delay:0.34s}.feature-card:nth-child(6){animation-delay:0.38s}.feature-card:nth-child(7){animation-delay:0.42s}.feature-card:nth-child(8){animation-delay:0.46s}.feature-card:nth-child(9){animation-delay:0.50s}
+        .feature-card::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity 0.3s;border-radius:18px;}
+        .feature-card.fc1::after{background:radial-gradient(ellipse at top left,rgba(15,207,176,0.07),transparent 60%)}
+        .feature-card.fc2::after{background:radial-gradient(ellipse at top left,rgba(59,130,246,0.07),transparent 60%)}
+        .feature-card.fc3::after{background:radial-gradient(ellipse at top left,rgba(244,114,182,0.07),transparent 60%)}
+        .feature-card.fc4::after{background:radial-gradient(ellipse at top left,rgba(251,191,36,0.07),transparent 60%)}
+        .feature-card.fc5::after{background:radial-gradient(ellipse at top left,rgba(34,197,94,0.07),transparent 60%)}
+        .feature-card.fc6::after{background:radial-gradient(ellipse at top left,rgba(168,85,247,0.07),transparent 60%)}
+        .feature-card.fc7::after{background:radial-gradient(ellipse at top left,rgba(239,68,68,0.07),transparent 60%)}
+        .feature-card.fc8::after{background:radial-gradient(ellipse at top left,rgba(20,184,166,0.07),transparent 60%)}
+        .feature-card.fc9::after{background:radial-gradient(ellipse at top left,rgba(249,115,22,0.07),transparent 60%)}
+        .feature-card:hover{transform:translateY(-5px);box-shadow:0 20px 50px rgba(0,0,0,0.15)}
+        .feature-card:hover::after{opacity:1}
+        .feature-card.fc1:hover{border-color:rgba(15,207,176,0.3)}.feature-card.fc2:hover{border-color:rgba(59,130,246,0.3)}.feature-card.fc3:hover{border-color:rgba(244,114,182,0.3)}.feature-card.fc4:hover{border-color:rgba(251,191,36,0.3)}.feature-card.fc5:hover{border-color:rgba(34,197,94,0.3)}.feature-card.fc6:hover{border-color:rgba(168,85,247,0.3)}.feature-card.fc7:hover{border-color:rgba(239,68,68,0.3)}.feature-card.fc8:hover{border-color:rgba(20,184,166,0.3)}.feature-card.fc9:hover{border-color:rgba(249,115,22,0.3)}
+        .card-icon-wrap{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px;}
+        .fc1 .card-icon-wrap{background:rgba(15,207,176,0.12)}.fc2 .card-icon-wrap{background:rgba(59,130,246,0.12)}.fc3 .card-icon-wrap{background:rgba(244,114,182,0.12)}.fc4 .card-icon-wrap{background:rgba(251,191,36,0.12)}.fc5 .card-icon-wrap{background:rgba(34,197,94,0.12)}.fc6 .card-icon-wrap{background:rgba(168,85,247,0.12)}.fc7 .card-icon-wrap{background:rgba(239,68,68,0.12)}.fc8 .card-icon-wrap{background:rgba(20,184,166,0.12)}.fc9 .card-icon-wrap{background:rgba(249,115,22,0.12)}
+        .feature-card h3{font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;}
+        .feature-card p{font-size:13px;color:var(--muted);font-weight:300;line-height:1.6;}
+        .card-arrow{position:absolute;bottom:22px;right:22px;font-size:16px;color:var(--muted);transition:transform 0.25s,color 0.25s;}
+        .feature-card:hover .card-arrow{transform:translate(3px,-3px);}
+        .fc1:hover .card-arrow{color:var(--teal)}.fc2:hover .card-arrow{color:#93c5fd}.fc3:hover .card-arrow{color:#f9a8d4}.fc4:hover .card-arrow{color:#fbbf24}.fc5:hover .card-arrow{color:#22c55e}.fc6:hover .card-arrow{color:#c084fc}.fc7:hover .card-arrow{color:#f87171}.fc8:hover .card-arrow{color:#2dd4bf}.fc9:hover .card-arrow{color:#fb923c}
+
+        /* ══════════════════════════════════════
+           DAILY TIPS
+        ══════════════════════════════════════ */
+        .tips-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;animation:fadeUp 0.6s 0.5s ease both;}
+        .tip-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;display:flex;gap:14px;align-items:flex-start;transition:border-color 0.25s,background 0.35s;}
+        .tip-card:hover{border-color:rgba(15,207,176,0.2);}
+        .tip-icon{font-size:20px;flex-shrink:0;margin-top:2px;}
+        .tip-card h4{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;}
+        .tip-card p{font-size:12px;color:var(--muted);font-weight:300;line-height:1.6;}
+
+        /* ══════════════════════════════════════
+           TOAST
+        ══════════════════════════════════════ */
+        #statToast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(8,15,26,0.95);border-radius:12px;padding:12px 24px;font-size:13px;font-weight:500;font-family:'Sora',sans-serif;z-index:9999;opacity:0;transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1);backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(0,0,0,0.3);pointer-events:none;white-space:nowrap;}
+
+        @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+        /* Sidebar transition for mobile — mobile_fix.css handles breakpoints */
+        .sidebar { transition: background 0.35s, border-color 0.35s, transform 0.32s cubic-bezier(0.4,0,0.2,1); }
+    </style>
+</head>
+<body>
+
+<!-- ── MOBILE: OVERLAY + HAMBURGER ── -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">
+    <span></span><span></span><span></span>
+</button>
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+    <span class="sidebar-logo-name">⚕ Curia</span>
+    <span class="sidebar-logo-sub">Smart Health Assist</span>
+</div>
+    <div class="sidebar-nav">
+        <div class="nav-section">Main</div>
+        <a href="/dashboard" class="active">🏠 Dashboard</a>
+        <a href="/chat">💬 AI Chat</a>
+        <div class="nav-section">Community</div>
+        <a href="/community">🌐 Community</a>
+        <div class="nav-section">Tools</div>
+        <a href="/bmi">📊 Smart Health Index</a>
+        <a href="/menstrual">🌸 Menstrual Tracker</a>
+        <a href="/fitness">💪 Fitness Planner</a>
+        <a href="/drug">💊 Drug Info Assistant</a>
+        <a href="/disease">🦠 Disease Library</a>
+        <a href="/health-risk">❤️ Health Risk Predictor</a>
+        <a href="/nearby">🗺️ Nearby Services</a>
+        <div class="nav-section">Account</div>
+        <a href="/profile">👤 Profile</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/logout">🚪 Logout</a>
+    </div>
+    <div class="sidebar-bottom">
+        <div class="sidebar-user">
+            <div class="user-avatar">👤</div>
+            <div>
+                <div class="user-name">{{ user }}</div>
+                <div class="user-role">Health Member</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main">
+    <div class="topbar">
+        <div class="topbar-left">
+            <h2>Dashboard</h2>
+            <p>Your health overview at a glance</p>
+        </div>
+        <div class="topbar-right">
+            <div class="topbar-info-box">
+                <div class="topbar-info">
+                    <div class="info-item">📅 <strong>{{ day }}, {{ date }}</strong></div>
+                    <div class="info-divider"></div>
+                    <div class="info-item">⏰ <strong id="liveTime">{{ time }}</strong></div>
+                    <div class="info-divider"></div>
+                    <div class="info-item">👥 <strong>{{ user_count }}</strong> users</div>
+                    <div class="info-divider"></div>
+                    <div class="live-badge"><span class="live-dot"></span> LIVE</div>
+                </div>
+            </div>
+            <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+        </div>
+    </div>
+
+    <div class="dashboard">
+
+        <!-- Hero -->
+        <div class="dash-hero">
+            <h1>Welcome back, {{ user }} 👋</h1>
+            <p>Here's your personal health dashboard. Everything you need, in one place.</p>
+        </div>
+
+        <!-- Health Stats Bar -->
+        <div class="section-label">Today's Health Stats</div>
+        <div class="health-stats-bar">
+            <div class="hstat-card hs1">
+                <div class="hstat-top"><div class="hstat-icon-wrap">❤️</div><span class="hstat-badge badge-good" id="hrBadge">Normal</span></div>
+                <div class="hstat-label">Heart Rate</div>
+                <div class="hstat-edit-row">
+                    <button class="hstat-btn" onclick="adjust('heartRate',-1)">−</button>
+                    <div class="hstat-value-display"><span class="hstat-value" id="hrVal">72</span><span class="hstat-unit">bpm</span></div>
+                    <button class="hstat-btn" onclick="adjust('heartRate',+1)">+</button>
+                </div>
+                <div class="hstat-sub" id="hrSub">Normal resting range</div>
+                <div class="hstat-progress"><div class="hstat-progress-fill" id="hrBar" style="width:0%"></div></div>
+            </div>
+            <div class="hstat-card hs2">
+                <div class="hstat-top"><div class="hstat-icon-wrap">🚶</div><span class="hstat-badge badge-ok" id="stepsBadge">62%</span></div>
+                <div class="hstat-label">Steps Today</div>
+                <div class="hstat-edit-row">
+                    <button class="hstat-btn" onclick="adjust('steps',-500)">−</button>
+                    <div class="hstat-value-display"><span class="hstat-value" id="stepsVal">6,240</span><span class="hstat-unit">steps</span></div>
+                    <button class="hstat-btn" onclick="adjust('steps',+500)">+</button>
+                </div>
+                <div class="hstat-sub">Goal: 10,000 steps</div>
+                <div class="hstat-progress"><div class="hstat-progress-fill" id="stepsBar" style="width:0%"></div></div>
+            </div>
+            <div class="hstat-card hs3">
+                <div class="hstat-top"><div class="hstat-icon-wrap">💧</div><span class="hstat-badge badge-low" id="waterBadge">Low</span></div>
+                <div class="hstat-label">Water Intake</div>
+                <div class="hstat-edit-row">
+                    <button class="hstat-btn" onclick="adjust('water',-1)">−</button>
+                    <div class="hstat-value-display"><span class="hstat-value" id="waterVal">5</span><span class="hstat-unit">/ 8 glasses</span></div>
+                    <button class="hstat-btn" onclick="adjust('water',+1)">+</button>
+                </div>
+                <div class="hstat-sub">Tap + to log a glass</div>
+                <div class="hstat-progress"><div class="hstat-progress-fill" id="waterBar" style="width:0%"></div></div>
+            </div>
+            <div class="hstat-card hs4">
+                <div class="hstat-top"><div class="hstat-icon-wrap">😴</div><span class="hstat-badge badge-good" id="sleepBadge">Good</span></div>
+                <div class="hstat-label">Last Night's Sleep</div>
+                <div class="hstat-edit-row">
+                    <button class="hstat-btn" onclick="adjust('sleep',-0.5)">−</button>
+                    <div class="hstat-value-display"><span class="hstat-value" id="sleepVal">7.5</span><span class="hstat-unit">hrs</span></div>
+                    <button class="hstat-btn" onclick="adjust('sleep',+0.5)">+</button>
+                </div>
+                <div class="hstat-sub" id="sleepSub">Recommended: 7–9 hrs</div>
+                <div class="hstat-progress"><div class="hstat-progress-fill" id="sleepBar" style="width:0%"></div></div>
+            </div>
+        </div>
+
+        <!-- Feature Status -->
+        <div class="stats-row">
+            <div class="stat-card c1"><span class="stat-icon">💬</span><div class="stat-label">AI Chat</div><div class="stat-value">Ready</div><div class="stat-sub">Ask any health question</div></div>
+            <div class="stat-card c2"><span class="stat-icon">🌸</span><div class="stat-label">Cycle Tracker</div><div class="stat-value">Active</div><div class="stat-sub">Log & predict cycles</div></div>
+            <div class="stat-card c3"><span class="stat-icon">📊</span><div class="stat-label">Health Index</div><div class="stat-value">Check</div><div class="stat-sub">Calculate your BMI now</div></div>
+            <div class="stat-card c4"><span class="stat-icon">💪</span><div class="stat-label">Fitness</div><div class="stat-value">Plan</div><div class="stat-sub">AI diet & exercise plan</div></div>
+        </div>
+
+        <!-- Weekly Activity Chart -->
+        <div class="chart-section">
+            <div class="section-label">Weekly Activity</div>
+            <div class="chart-card-new">
+                <div class="ccn-header">
+                    <div class="ccn-header-left">
+                        <h3>This Week's Journey</h3>
+                        <p>Hover dots for details · Switch metric with tabs</p>
+                    </div>
+                    <div class="metric-pills">
+                        <button class="mpill p-steps on" onclick="switchM('steps',this)">🚶 Steps</button>
+                        <button class="mpill p-water"    onclick="switchM('water',this)">💧 Water</button>
+                        <button class="mpill p-sleep"    onclick="switchM('sleep',this)">😴 Sleep</button>
+                    </div>
+                </div>
+                <div class="ccn-body">
+                    <!-- Chart -->
+                    <div class="ccn-chart">
+                        <div class="svg-wrap">
+                            <svg id="mainSVG" height="150" viewBox="0 0 580 150" preserveAspectRatio="none"></svg>
+                            <div class="chart-tip" id="chartTip">
+                                <div class="ct-day" id="ctDay">Monday</div>
+                                <div><span class="ct-val" id="ctVal">0</span><span class="ct-unit" id="ctUnit"> steps</span></div>
+                            </div>
+                        </div>
+                        <div class="day-row" id="dayRow"></div>
+                        <div class="sum-chips" id="sumChips"></div>
+                    </div>
+                    <!-- Rings -->
+                    <div class="ccn-rings">
+                        <div class="rings-head">Today's Progress</div>
+                        <div class="ring-row">
+                            <div class="ring-wrap">
+                                <svg viewBox="0 0 52 52">
+                                    <circle cx="26" cy="26" r="20" fill="none" stroke="rgba(59,130,246,0.15)" stroke-width="5"/>
+                                    <circle cx="26" cy="26" r="20" fill="none" stroke="#3b82f6" stroke-width="5" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round" transform="rotate(-90 26 26)" id="sRing" style="transition:stroke-dashoffset 1.2s cubic-bezier(0.34,1.56,0.64,1)"/>
+                                </svg>
+                                <div class="ring-inner" style="color:#60a5fa;font-size:9px" id="sRingLbl">0%</div>
+                            </div>
+                            <div class="ring-meta" style="flex:1">
+                                <div class="rname">🚶 Steps</div>
+                                <div class="rsub" id="sRingSub">– / 10k</div>
+                                <div class="ring-bar-wrap"><div class="ring-bar-fill" id="sRingBar" style="width:0%;background:linear-gradient(90deg,#3b82f6,#60a5fa)"></div></div>
+                            </div>
+                        </div>
+                        <div class="ring-row">
+                            <div class="ring-wrap">
+                                <svg viewBox="0 0 52 52">
+                                    <circle cx="26" cy="26" r="20" fill="none" stroke="rgba(15,207,176,0.15)" stroke-width="5"/>
+                                    <circle cx="26" cy="26" r="20" fill="none" stroke="#0fcfb0" stroke-width="5" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round" transform="rotate(-90 26 26)" id="wRing" style="transition:stroke-dashoffset 1.2s cubic-bezier(0.34,1.56,0.64,1)"/>
+                                </svg>
+                                <div class="ring-inner" style="color:#0fcfb0;font-size:9px" id="wRingLbl">0%</div>
+                            </div>
+                            <div class="ring-meta" style="flex:1">
+                                <div class="rname">💧 Water</div>
+                                <div class="rsub" id="wRingSub">– / 8</div>
+                                <div class="ring-bar-wrap"><div class="ring-bar-fill" id="wRingBar" style="width:0%;background:linear-gradient(90deg,#0fcfb0,#34d399)"></div></div>
+                            </div>
+                        </div>
+                        <div class="ring-row">
+                            <div class="ring-wrap">
+                                <svg viewBox="0 0 52 52">
+                                    <circle cx="26" cy="26" r="20" fill="none" stroke="rgba(168,85,247,0.15)" stroke-width="5"/>
+                                    <circle cx="26" cy="26" r="20" fill="none" stroke="#a855f7" stroke-width="5" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round" transform="rotate(-90 26 26)" id="slRing" style="transition:stroke-dashoffset 1.2s cubic-bezier(0.34,1.56,0.64,1)"/>
+                                </svg>
+                                <div class="ring-inner" style="color:#c084fc;font-size:9px" id="slRingLbl">0%</div>
+                            </div>
+                            <div class="ring-meta" style="flex:1">
+                                <div class="rname">😴 Sleep</div>
+                                <div class="rsub" id="slRingSub">– / 9h</div>
+                                <div class="ring-bar-wrap"><div class="ring-bar-fill" id="slRingBar" style="width:0%;background:linear-gradient(90deg,#a855f7,#c084fc)"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Mood -->
+                <div class="mood-strip">
+                    <span class="mood-head">Mood</span>
+                    <button class="mood-opt" onclick="pickMood('😊')" title="Happy">😊</button>
+                    <button class="mood-opt" onclick="pickMood('😐')" title="Neutral">😐</button>
+                    <button class="mood-opt" onclick="pickMood('😔')" title="Low">😔</button>
+                    <button class="mood-opt" onclick="pickMood('😤')" title="Stressed">😤</button>
+                    <button class="mood-opt" onclick="pickMood('🤒')" title="Unwell">🤒</button>
+                    <button class="mood-opt" onclick="pickMood('⚡')" title="Energised">⚡</button>
+                    <div class="mood-week" id="moodWeek"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Access -->
+        <div class="section-label">Quick Access</div>
+        <div class="cards-grid">
+            <a href="/chat"        class="feature-card fc1"><div class="card-icon-wrap">💬</div><h3>AI Health Chat</h3><p>Describe your symptoms and get instant, evidence-based health guidance from your AI doctor.</p><span class="card-arrow">↗</span></a>
+            <a href="/bmi"         class="feature-card fc2"><div class="card-icon-wrap">📊</div><h3>Smart Health Index</h3><p>Enter your weight and height to instantly calculate your Body Mass Index and health range.</p><span class="card-arrow">↗</span></a>
+            <a href="/menstrual"   class="feature-card fc3"><div class="card-icon-wrap">🌸</div><h3>Menstrual Tracker</h3><p>Track your cycle, predict ovulation, and monitor your menstrual and reproductive health.</p><span class="card-arrow">↗</span></a>
+            <a href="/hospital"    class="feature-card fc4"><div class="card-icon-wrap">🏥</div><h3>Nearby Hospitals</h3><p>Find hospitals and clinics close to your location instantly using your GPS.</p><span class="card-arrow">↗</span></a>
+            <a href="/fitness"     class="feature-card fc5"><div class="card-icon-wrap">💪</div><h3>Fitness Planner</h3><p>Get a personalised diet plan, exercise routine and weekly schedule based on your goals.</p><span class="card-arrow">↗</span></a>
+            <a href="/community"   class="feature-card fc6"><div class="card-icon-wrap">🌐</div><h3>Community</h3><p>Connect with members, share health tips, ask questions and support each other's wellness journey.</p><span class="card-arrow">↗</span></a>
+            <a href="/drug"        class="feature-card fc7"><div class="card-icon-wrap">💊</div><h3>Drug Info Assistant</h3><p>Search any medicine to get detailed information about uses, dosage, side effects and interactions.</p><span class="card-arrow">↗</span></a>
+            <a href="/disease"     class="feature-card fc8"><div class="card-icon-wrap">🦠</div><h3>Disease Library</h3><p>Explore a comprehensive library of diseases, symptoms, causes and treatment options.</p><span class="card-arrow">↗</span></a>
+            <a href="/health-risk" class="feature-card fc9"><div class="card-icon-wrap">❤️</div><h3>Health Risk Predictor</h3><p>Assess your risk for diabetes, heart disease, BP and more with AI-powered analysis.</p><span class="card-arrow">↗</span></a>
+        </div>
+
+        <!-- Daily Tips -->
+        <div class="section-label">Daily Health Tips</div>
+        <div class="tips-row">
+            <div class="tip-card"><span class="tip-icon">💧</span><div><h4>Stay Hydrated</h4><p>Drink at least 8 glasses of water daily to support digestion, energy, and skin health.</p></div></div>
+            <div class="tip-card"><span class="tip-icon">🚶</span><div><h4>Move Daily</h4><p>Even a 20-minute walk improves cardiovascular health and boosts mood significantly.</p></div></div>
+            <div class="tip-card"><span class="tip-icon">😴</span><div><h4>Prioritize Sleep</h4><p>7–9 hours of quality sleep is essential for immune function and mental wellbeing.</p></div></div>
+        </div>
+
+    </div>
+</div>
+
+<div id="statToast"></div>
+
+<script>
+/* ══════════════════════════════════════
+   MOBILE SIDEBAR
+══════════════════════════════════════ */
+(function(){
+    function getSidebar(){ return document.getElementById('sidebar'); }
+    function getOverlay(){ return document.getElementById('sidebarOverlay'); }
+    function getBtn()    { return document.getElementById('hamburgerBtn'); }
+
+    window.toggleSidebar = function(){
+        var s=getSidebar(), o=getOverlay(), b=getBtn();
+        if(!s) return;
+        if(s.classList.contains('mobile-open')){ window.closeSidebar(); }
+        else {
+            s.classList.add('mobile-open');
+            if(o){ o.style.display='block'; setTimeout(function(){ o.classList.add('show'); },20); }
+            if(b) b.classList.add('open');
+            document.body.style.overflow='hidden';
+        }
+    };
+
+    window.closeSidebar = function(){
+        var s=getSidebar(), o=getOverlay(), b=getBtn();
+        if(s) s.classList.remove('mobile-open');
+        if(o){ o.classList.remove('show'); setTimeout(function(){ o.style.display='none'; },300); }
+        if(b) b.classList.remove('open');
+        document.body.style.overflow='';
+    };
+
+    document.addEventListener('DOMContentLoaded', function(){
+        var o=getOverlay(); if(o) o.style.display='none';
+        var sb=getSidebar();
+        if(sb){ sb.addEventListener('click',function(e){ if(e.target.tagName==='A') window.closeSidebar(); }); }
+    });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape') window.closeSidebar(); });
+})();
+
+/* ══════════════════════════════════════
+   LIVE CLOCK
+══════════════════════════════════════ */
+setInterval(function(){ document.getElementById("liveTime").textContent = new Date().toLocaleTimeString(); }, 1000);
+
+/* ══════════════════════════════════════
+   THEME TOGGLE
+══════════════════════════════════════ */
+const html = document.documentElement;
+const toggleBtn = document.getElementById("themeToggle");
+function applyTheme(t) {
+    html.setAttribute("data-theme", t);
+    toggleBtn.textContent = t === "dark" ? "☀️" : "🌙";
+    localStorage.setItem("shTheme", t);
+    setTimeout(() => drawChart(getWeekData(), activeMetric), 30);
+}
+applyTheme(localStorage.getItem("shTheme") || "dark");
+toggleBtn.addEventListener("click", () => applyTheme(html.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+
+/* ══════════════════════════════════════
+   HEALTH STATS
+══════════════════════════════════════ */
+const MCFG = {
+    heartRate:{ min:40, max:200, default:72,   step:1   },
+    steps:    { min:0,  max:30000,default:6240,step:500 },
+    water:    { min:0,  max:16,  default:5,    step:1   },
+    sleep:    { min:0,  max:14,  default:7.5,  step:0.5 }
+};
+
+function loadStats() {
+    const s = JSON.parse(localStorage.getItem("shHealthStats") || "{}");
+    const today = new Date().toDateString();
+    if (s.date !== today) { s.steps = MCFG.steps.default; s.water = MCFG.water.default; s.date = today; localStorage.setItem("shHealthStats", JSON.stringify(s)); }
+    return { heartRate:s.heartRate??MCFG.heartRate.default, steps:s.steps??MCFG.steps.default, water:s.water??MCFG.water.default, sleep:s.sleep??MCFG.sleep.default };
+}
+function saveStats(s) { localStorage.setItem("shHealthStats", JSON.stringify({...JSON.parse(localStorage.getItem("shHealthStats")||"{}"), ...s, date:new Date().toDateString()})); }
+
+function adjust(metric, delta) {
+    const s = loadStats(), m = MCFG[metric];
+    s[metric] = Math.round((s[metric]+delta)*10)/10;
+    s[metric] = Math.max(m.min, Math.min(m.max, s[metric]));
+    saveStats(s); renderStats(s);
+    const msgs = { heartRate:`❤️ Heart rate: ${s[metric]} bpm`, steps:`🚶 ${s[metric].toLocaleString()}/10,000`, water:s.water>=8?"💧 Hydration goal done!":`💧 ${s.water}/8 glasses`, sleep:`😴 Sleep: ${s[metric]} hrs` };
+    showToast(msgs[metric]);
+    const wd = getWeekData(); const ti=(new Date().getDay()+6)%7;
+    if(metric==="steps") wd[ti].steps=s.steps;
+    if(metric==="water") wd[ti].water=s.water;
+    if(metric==="sleep") wd[ti].sleep=s.sleep;
+    localStorage.setItem("shWeekData",JSON.stringify(wd));
+    drawChart(wd,activeMetric); updateRings(s);
+}
+
+function renderStats(s) {
+    document.getElementById("hrVal").textContent    = s.heartRate;
+    document.getElementById("hrBar").style.width   = Math.min(s.heartRate/120*100,100)+"%";
+    const hrB=document.getElementById("hrBadge"), hrS=document.getElementById("hrSub");
+    if(s.heartRate<60){hrB.textContent="Low";hrB.className="hstat-badge badge-low";hrS.textContent="Below normal";}
+    else if(s.heartRate<=100){hrB.textContent="Normal";hrB.className="hstat-badge badge-good";hrS.textContent="Normal resting range";}
+    else{hrB.textContent="High";hrB.className="hstat-badge badge-warn";hrS.textContent="Above normal — rest!";}
+    document.getElementById("stepsVal").textContent = Math.round(s.steps).toLocaleString();
+    const sp=Math.min(s.steps/10000*100,100);
+    document.getElementById("stepsBar").style.width=sp+"%";
+    const sB=document.getElementById("stepsBadge"); sB.textContent=Math.round(sp)+"%";
+    sB.className=sp>=100?"hstat-badge badge-good":sp>=60?"hstat-badge badge-ok":"hstat-badge badge-low";
+    document.getElementById("waterVal").textContent=s.water;
+    document.getElementById("waterBar").style.width=Math.min(s.water/8*100,100)+"%";
+    const wB=document.getElementById("waterBadge");
+    if(s.water>=8){wB.textContent="Done!";wB.className="hstat-badge badge-good";}
+    else if(s.water>=5){wB.textContent=s.water+"/8";wB.className="hstat-badge badge-ok";}
+    else{wB.textContent="Low";wB.className="hstat-badge badge-low";}
+    document.getElementById("sleepVal").textContent=s.sleep;
+    document.getElementById("sleepBar").style.width=Math.min(s.sleep/9*100,100)+"%";
+    const slB=document.getElementById("sleepBadge"),slS=document.getElementById("sleepSub");
+    if(s.sleep<6){slB.textContent="Low";slB.className="hstat-badge badge-warn";slS.textContent="Not enough rest";}
+    else if(s.sleep<=9){slB.textContent="Good";slB.className="hstat-badge badge-good";slS.textContent="Recommended: 7–9 hrs";}
+    else{slB.textContent="Extra";slB.className="hstat-badge badge-ok";slS.textContent="Well rested!";}
+}
+
+/* ══════════════════════════════════════
+   RADIAL RINGS
+══════════════════════════════════════ */
+const CIRC = 125.6;
+function updateRings(s) {
+    function set(ringId, lblId, barId, subId, pct, sub) {
+        document.getElementById(ringId).style.strokeDashoffset = CIRC*(1-Math.min(pct,1));
+        document.getElementById(lblId).textContent = Math.round(pct*100)+"%";
+        document.getElementById(barId).style.width = Math.min(pct*100,100)+"%";
+        document.getElementById(subId).textContent = sub;
+    }
+    set("sRing","sRingLbl","sRingBar","sRingSub",s.steps/10000,`${Math.round(s.steps).toLocaleString()} / 10k`);
+    set("wRing","wRingLbl","wRingBar","wRingSub",s.water/8,`${s.water} / 8 glasses`);
+    set("slRing","slRingLbl","slRingBar","slRingSub",s.sleep/9,`${s.sleep} / 9 hrs`);
+}
+
+/* ══════════════════════════════════════
+   SVG AREA CHART
+══════════════════════════════════════ */
+const DAYS  = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const TODAY = (new Date().getDay()+6)%7;
+let activeMetric = "steps";
+
+const META = {
+    steps:{ key:"steps", max:12000, goal:10000, unit:"steps",   color:"#3b82f6", gid:"gSteps" },
+    water:{ key:"water", max:10,    goal:8,     unit:"glasses",  color:"#0fcfb0", gid:"gWater" },
+    sleep:{ key:"sleep", max:10,    goal:9,     unit:"hrs",      color:"#a855f7", gid:"gSleep" }
+};
+
+function getWeekData() {
+    const saved = JSON.parse(localStorage.getItem("shWeekData")||"null");
+    if(saved && saved.length===7) return saved;
+    const d = DAYS.map(()=>({ steps:Math.round(3000+Math.random()*8000), water:Math.round(3+Math.random()*5), sleep:Math.round((5+Math.random()*4)*2)/2 }));
+    const s = loadStats(); d[TODAY].steps=s.steps; d[TODAY].water=s.water; d[TODAY].sleep=s.sleep;
+    localStorage.setItem("shWeekData",JSON.stringify(d)); return d;
+}
+
+function switchM(metric, el) {
+    activeMetric = metric;
+    document.querySelectorAll(".mpill").forEach(b=>b.classList.remove("on"));
+    el.classList.add("on");
+    drawChart(getWeekData(), metric);
+}
+
+function drawChart(data, metric) {
+    const svg  = document.getElementById("mainSVG");
+    const m    = META[metric];
+    const W=580, H=150, PL=28, PR=12, PT=12, PB=12;
+    const cW = W-PL-PR;
+    const dark = html.getAttribute("data-theme") !== "light";
+    const gridC = dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)";
+    const textC = dark ? "rgba(232,240,254,0.28)" : "rgba(15,29,46,0.3)";
+    const bgC   = dark ? "#080f1a" : "#f0f4f8";
+    const vals = data.map(d=>d[m.key]||0);
+    const maxV = Math.max(...vals, m.max);
+    const xs = DAYS.map((_,i)=> PL + (i/6)*cW);
+    const ys = vals.map(v=> PT + (1 - v/maxV)*(H-PT-PB));
+    function curve(pts) {
+        if(!pts.length) return "";
+        let d=`M${pts[0].x},${pts[0].y}`;
+        for(let i=0;i<pts.length-1;i++){
+            const p0=pts[Math.max(i-1,0)], p1=pts[i], p2=pts[i+1], p3=pts[Math.min(i+2,pts.length-1)];
+            const cx1=p1.x+(p2.x-p0.x)/5, cy1=p1.y+(p2.y-p0.y)/5;
+            const cx2=p2.x-(p3.x-p1.x)/5, cy2=p2.y-(p3.y-p1.y)/5;
+            d+=` C${cx1},${cy1} ${cx2},${cy2} ${p2.x},${p2.y}`;
+        }
+        return d;
+    }
+    const pts = xs.map((x,i)=>({x,y:ys[i]}));
+    const line = curve(pts);
+    const area = line+` L${xs[6]},${H-PB} L${xs[0]},${H-PB} Z`;
+    const goalY = PT + (1-m.goal/maxV)*(H-PT-PB);
+    const grids = [0,0.33,0.66,1].map(t=>{
+        const y = PT+(1-t)*(H-PT-PB);
+        const lbl = Math.round(maxV*t);
+        return `<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="${gridC}" stroke-width="1"/>
+                <text x="${PL-4}" y="${y+4}" font-size="8" fill="${textC}" text-anchor="end" font-family="Sora,sans-serif">${lbl}</text>`;
+    }).join("");
+    const dots = xs.map((x,i)=>{
+        const r = i===TODAY ? 7 : 4.5;
+        const fill = i===TODAY ? m.color : bgC;
+        const stroke = m.color;
+        const sw = i===TODAY ? 0 : 2;
+        const pulse = i===TODAY ? `<circle cx="${x}" cy="${ys[i]}" r="12" fill="${m.color}" opacity="0.12"/>` : "";
+        return `${pulse}<circle cx="${x}" cy="${ys[i]}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" class="dot-pt" data-i="${i}" style="cursor:pointer"/>`;
+    }).join("");
+    svg.innerHTML = `
+        <defs>
+            <linearGradient id="${m.gid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"   stop-color="${m.color}" stop-opacity="0.38"/>
+                <stop offset="85%"  stop-color="${m.color}" stop-opacity="0.03"/>
+            </linearGradient>
+            <filter id="glow${m.gid}">
+                <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+        </defs>
+        ${grids}
+        <line x1="${PL}" y1="${goalY}" x2="${W-PR}" y2="${goalY}" stroke="${m.color}" stroke-width="1" stroke-dasharray="5,4" opacity="0.4"/>
+        <text x="${W-PR+3}" y="${goalY+4}" font-size="8" fill="${m.color}" opacity="0.6" font-family="Sora,sans-serif">Goal</text>
+        <line x1="${xs[TODAY]}" y1="${PT}" x2="${xs[TODAY]}" y2="${H-PB}" stroke="${m.color}" stroke-width="1" stroke-dasharray="3,3" opacity="0.35"/>
+        <path d="${area}" fill="url(#${m.gid})"/>
+        <path d="${line}" fill="none" stroke="${m.color}" stroke-width="2.5" stroke-linecap="round" filter="url(#glow${m.gid})" opacity="0.95"/>
+        ${dots}`;
+    const tip = document.getElementById("chartTip");
+    svg.querySelectorAll(".dot-pt").forEach(dot=>{
+        dot.addEventListener("mouseenter", e=>{
+            const i   = parseInt(dot.getAttribute("data-i"));
+            const val = vals[i];
+            document.getElementById("ctDay").textContent = DAYS[i]+(i===TODAY?" (Today)":"");
+            document.getElementById("ctVal").textContent = metric==="steps" ? val.toLocaleString() : val;
+            document.getElementById("ctVal").style.color = m.color;
+            document.getElementById("ctUnit").textContent = " "+m.unit;
+            const wrap = svg.parentElement.getBoundingClientRect();
+            const dr   = dot.getBoundingClientRect();
+            tip.style.left = Math.max(0, Math.min(dr.left-wrap.left-55, wrap.width-160))+"px";
+            tip.style.top  = (dr.top-wrap.top-70)+"px";
+            tip.classList.add("on");
+        });
+        dot.addEventListener("mouseleave",()=>tip.classList.remove("on"));
+    });
+    document.getElementById("dayRow").innerHTML = DAYS.map((d,i)=>
+        `<div class="day-lbl${i===TODAY?" today-lbl":""}">${d}${i===TODAY?` <span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:${m.color};vertical-align:middle;animation:livePulse 2s infinite"></span>`:""}</div>`
+    ).join("");
+    const avg  = Math.round(vals.reduce((a,b)=>a+b,0)/7*10)/10;
+    const best = Math.max(...vals);
+    const hits = vals.filter(v=>v>=m.goal).length;
+    const fmt  = v => metric==="steps" ? v.toLocaleString() : v;
+    document.getElementById("sumChips").innerHTML = `
+        <div class="sum-chip sc-teal">📊 Avg: ${fmt(avg)} ${m.unit}</div>
+        <div class="sum-chip sc-blue">🏆 Best: ${fmt(best)} ${m.unit}</div>
+        <div class="sum-chip sc-purple">🎯 ${hits}/7 days hit goal</div>`;
+}
+
+/* ══════════════════════════════════════
+   MOOD TRACKER
+══════════════════════════════════════ */
+function getMoods(){ return JSON.parse(localStorage.getItem("shMoods")||"{}"); }
+function pickMood(em) {
+    const today = new Date().toDateString();
+    const m = getMoods(); m[today]=em;
+    localStorage.setItem("shMoods",JSON.stringify(m));
+    document.querySelectorAll(".mood-opt").forEach(b=>b.classList.toggle("picked",b.textContent===em));
+    renderMoodWeek(); showToast("Mood logged: "+em);
+}
+function renderMoodWeek(){
+    const m=getMoods();
+    document.getElementById("moodWeek").innerHTML=DAYS.map((_,i)=>{
+        const d=new Date(); d.setDate(d.getDate()-(TODAY-i));
+        const mood=m[d.toDateString()];
+        return `<div class="mw-chip${mood?"":" empty"}" title="${DAYS[i]}">${mood||"·"}</div>`;
+    }).join("");
+    const tMood=m[new Date().toDateString()];
+    if(tMood) document.querySelectorAll(".mood-opt").forEach(b=>b.classList.toggle("picked",b.textContent===tMood));
+}
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+let toastTimer;
+function showToast(msg){
+    const t=document.getElementById("statToast");
+    t.textContent=msg; t.style.border="1px solid var(--teal)"; t.style.color="var(--teal)";
+    t.style.opacity="1"; t.style.transform="translateX(-50%) translateY(0)";
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ t.style.opacity="0"; t.style.transform="translateX(-50%) translateY(10px)"; },2200);
+}
+
+/* ══════════════════════════════════════
+   INIT
+══════════════════════════════════════ */
+const initStats = loadStats();
+setTimeout(()=>{
+    renderStats(initStats);
+    updateRings(initStats);
+    drawChart(getWeekData(),"steps");
+    renderMoodWeek();
+}, 120);
+
+/* ══════════════════════════════════════
+   HEALTH STATS — TAP TO TYPE  (v1)
+   Add this <script> block at the END of dashboard.html,
+   just before the closing </body> tag,
+   AFTER the existing <script> block.
+   
+   Tap/click the number to edit it directly.
+   Press Enter or tap away to confirm.
+══════════════════════════════════════ */
+(function(){
+  // Config: which metric, min, max, step, whether it's a decimal
+  const CFG = {
+    heartRate: { min:40,   max:200,   step:1,   dec:false },
+    steps:     { min:0,    max:30000, step:500, dec:false },
+    water:     { min:0,    max:16,    step:1,   dec:false },
+    sleep:     { min:0,    max:14,    step:0.5, dec:true  }
+  };
+
+  // Map value-display element IDs to metric keys
+  const MAP = {
+    hrVal:    'heartRate',
+    stepsVal: 'steps',
+    waterVal: 'water',
+    sleepVal: 'sleep'
+  };
+
+  function getRaw(metric) {
+    const s = loadStats(); // uses existing loadStats()
+    return s[metric];
+  }
+
+  function makeEditable(displayEl, metric) {
+    if (displayEl.dataset.editing === '1') return;
+    displayEl.dataset.editing = '1';
+
+    const cfg = CFG[metric];
+    const current = getRaw(metric);
+
+    // Build input
+    const inp = document.createElement('input');
+    inp.type = cfg.dec ? 'number' : 'number';
+    inp.step = cfg.step;
+    inp.min  = cfg.min;
+    inp.max  = cfg.max;
+    inp.value = current;
+    inp.className = 'hstat-inline-input';
+
+    // Color match
+    const colors = { heartRate:'#fb7185', steps:'#60a5fa', water:'#0fcfb0', sleep:'#c084fc' };
+    inp.style.color = colors[metric] || 'inherit';
+
+    // Hide the display span, insert input
+    const unitEl = displayEl.nextElementSibling; // .hstat-unit
+    displayEl.style.display = 'none';
+    displayEl.parentNode.insertBefore(inp, displayEl.nextSibling);
+    inp.focus();
+    inp.select();
+
+    function commit() {
+      let val = parseFloat(inp.value);
+      if (isNaN(val)) val = current;
+      val = Math.round(val / cfg.step) * cfg.step;
+      val = Math.max(cfg.min, Math.min(cfg.max, val));
+      val = Math.round(val * 10) / 10;
+
+      // Use existing adjust() logic by computing delta
+      const delta = val - getRaw(metric);
+      if (delta !== 0) adjust(metric, delta);
+
+      // Cleanup
+      inp.remove();
+      displayEl.style.display = '';
+      delete displayEl.dataset.editing;
+    }
+
+    inp.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { e.preventDefault(); commit(); }
+      if (e.key === 'Escape') {
+        inp.remove();
+        displayEl.style.display = '';
+        delete displayEl.dataset.editing;
+      }
+    });
+    inp.addEventListener('blur', commit);
+  }
+
+  // Attach tap listeners after DOM ready
+  document.addEventListener('DOMContentLoaded', function() {
+    Object.entries(MAP).forEach(function([elId, metric]) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      // Style: show it's tappable
+      el.style.cursor = 'text';
+      el.title = 'Tap to type a value';
+      el.addEventListener('click', function() {
+        makeEditable(el, metric);
+      });
+    });
+  });
+})();
+
+</script>
+</body>
+</html>
